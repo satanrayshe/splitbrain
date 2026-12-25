@@ -118,7 +118,8 @@ class RedisSentinel:
         )
 
     def stop_workload(self) -> str:
-        return f"touch {STOP}; for i in $(seq 40); do pgrep -f setadd.py >/dev/null || break; sleep 0.1; done"
+        """Asks the writers to stop and waits until the last write in flight has been answered and noted."""
+        return f"touch {STOP}; for i in $(seq 100); do pgrep -f '[s]etadd.py' >/dev/null || break; sleep 0.1; done"
 
     def read_ops(self) -> str:
         return f"cat {OPS}"

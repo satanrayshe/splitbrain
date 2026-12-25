@@ -90,3 +90,9 @@ def test_the_machines_can_be_given_less_memory():
     assert RedisSentinel().memory_mib == 128 and RedisSentinel(memory_mib=256).memory_mib == 256
     with pytest.raises(ValueError):
         RedisSentinel(memory_mib=32)
+
+
+def test_stopping_the_workload_waits_for_the_writer_and_not_for_itself():
+    # pgrep -f setadd.py also matched the shell that ran it, so the wait never ended early.
+    script = RedisSentinel().stop_workload()
+    assert "pgrep -f '[s]etadd.py'" in script

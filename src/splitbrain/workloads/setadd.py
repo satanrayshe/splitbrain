@@ -58,9 +58,9 @@ def writer(number):
         time.sleep(gap)
 
 
-for number in range(threads):
-    threading.Thread(target=writer, args=(number,), daemon=True).start()
-while not os.path.exists(STOP):
-    time.sleep(0.2)
-time.sleep(1.5)  # let writes in flight be answered and noted
+writers = [threading.Thread(target=writer, args=(number,)) for number in range(threads)]
+for one in writers:
+    one.start()
+for one in writers:
+    one.join()  # each ends after the write it was in when the stop file appeared: every write sent is noted
 log.flush()

@@ -327,6 +327,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command in ("run", "bench"):
         if getattr(args, "parallel", 1) < 1 or getattr(args, "repeats", 1) < 1:
             parser.error("--parallel and --repeats are at least 1")
+        if args.command == "bench" and (args.cold < 1 or args.universes < 1):
+            parser.error("--cold and --universes are at least 1 for bench")
+        if args.cold < 0 or args.warm < 0:
+            parser.error("--cold and --warm are at least 0")
         try:
             TARGETS[args.target](variant=getattr(args, "variant", "default"), memory_mib=args.memory_mib)
             for line in getattr(args, "schedule", None) or []:

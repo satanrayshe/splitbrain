@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from .group import Cluster, Cut, cut, destroy, forget, fork, keep
-from .lab import Now, Sleep, Trial, build, clock_offset, run_trial
+from .lab import Now, Sleep, Trial, build, clock, clock_offset, run_trial
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
 from .targets.redis_sentinel import RedisSentinel
@@ -103,7 +103,8 @@ async def run_forked(
             setup = now() - began
             try:
                 step = await clock_offset(platform, universe, target) - lived
-                trial = await run_trial(platform, universe, target, schedule, now=now, sleep=sleep)
+                forked_at = await clock(platform, universe, target)
+                trial = await run_trial(platform, universe, target, schedule, forked_at=forked_at, now=now, sleep=sleep)
                 trial.seconds["setup"] = round(setup, 3)
                 trial.seconds["step"] = round(step, 3)
             except Exception as error:  # noqa: BLE001

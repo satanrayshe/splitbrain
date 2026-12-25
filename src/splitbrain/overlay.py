@@ -69,8 +69,8 @@ class Overlay:
         lines = []
         for peer in self.peers(node):
             if peer in cut or peer not in real:
-                lines.append(f"bridge fdb del {self.mac(peer)} dev {DEVICE} self 2>/dev/null || true")
+                lines.append(f"(bridge fdb del {self.mac(peer)} dev {DEVICE} self 2>/dev/null || true)")
             else:
                 address = ipaddress.IPv4Address(real[peer])  # ValueError on anything else
                 lines.append(f"bridge fdb replace {self.mac(peer)} dev {DEVICE} dst {address} self permanent")
-        return "; ".join(lines)
+        return " && ".join(lines)  # a peer that cannot be pointed at fails the stitch; nothing after it hides it

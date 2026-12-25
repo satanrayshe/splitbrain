@@ -3,6 +3,7 @@ import asyncio
 from splitbrain.group import Cluster
 from splitbrain.lab import run_trial, settle, thaw
 from splitbrain.overlay import Overlay
+from splitbrain.platform import Ran
 from splitbrain.schedule import parse
 from splitbrain.targets import RedisSentinel
 
@@ -170,3 +171,36 @@ def test_a_trial_keeps_what_each_sentinel_said_happened():
         run_trial(platform, cluster, target, parse("control:", target.nodes), now=clock.now, sleep=clock.sleep)
     )
     assert result.said["r2"] == ["22:X 25 Dec 2026 14:15:43.488 # +sdown master mymaster 10.99.0.1 6379"]
+
+
+def test_the_final_read_is_from_the_primary_named_after_the_writers_stopped():
+    # A failover that ends while the writers are being stopped must not leave the read on the old primary.
+    platform, target, cluster, clock = lab()
+    answers = iter(["10.99.0.2\n10.99.0.2\n10.99.0.2\n"] + ["10.99.0.3\n10.99.0.3\n10.99.0.3\n"] * 50)
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "get-master-addr-by-name" in script:
+            platform.calls.append(("sh", machine, script))
+            return Ran(code=0, output=next(answers))
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    result = asyncio.run(
+        run_trial(platform, cluster, target, parse("control:", target.nodes), now=clock.now, sleep=clock.sleep)
+    )
+    reads = [s for s in platform.scripts() if "smembers" in s]
+    assert "10.99.0.3" in reads[-1] and result.primary_after == "r3"
+
+
+def test_what_a_universe_wrote_while_its_sentinels_were_waited_for_is_its_own():
+    # Since the fork means since the fork: not since the end of a 30 s wait for TILT.
+    platform, target, cluster, clock = lab(
+        ops='{"v": 1, "o": "ok", "s": 80.0, "e": 80.1}\n{"v": 2, "o": "ok", "s": 104.5, "e": 104.6}\n', members="1\n2\n"
+    )
+    result = asyncio.run(
+        run_trial(
+            platform, cluster, target, parse("control:", target.nodes), forked_at=70.0, now=clock.now, sleep=clock.sleep
+        )
+    )
+    assert result.acknowledged_since_fork == 2

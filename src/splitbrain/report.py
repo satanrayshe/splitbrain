@@ -38,7 +38,7 @@ def _seconds(trial: Trial, name: str, places: int = 2) -> str:
 
 def one_line(trial: Trial) -> str:
     setup = trial.seconds.get("setup")
-    parts = [f"{trial.tag:5}", f"{_name(trial):28}", f"{_finding(trial):52}"]
+    parts = [f"{trial.tag:5}", f"{_name(trial):32}", f"{_finding(trial):50}"]
     if trial.error:
         parts.append(trial.error[:120])
     else:

@@ -149,6 +149,11 @@ async def settle(
         await sleep(1.0)
 
 
+async def clock(platform: Platform, cluster: Cluster, target: RedisSentinel) -> float:
+    """The client's wall clock, which is the clock its log of writes is kept in."""
+    return float((await platform.sh(cluster.machines[target.client], GUEST_CLOCK)).ok("reading the client's clock"))
+
+
 async def clock_offset(platform: Platform, cluster: Cluster, target: RedisSentinel) -> float:
     """How far the client's wall clock is ahead of the time it has lived through. virtax puts a guest's wall clock
     right whenever it lets it run again, so this grows by exactly the time the guest was not running: the
@@ -218,15 +223,19 @@ async def run_trial(
     schedule: Schedule,
     tail: float = 2.0,
     settle_timeout: float = 45.0,
+    forked_at: float | None = None,
     now: Now = time.monotonic,
     sleep: Sleep = asyncio.sleep,
 ) -> Trial:
     """Runs the schedule against the cluster, mends what it left broken, waits for the cluster to settle, stops
-    the writers, reads the final state from the primary and judges it. The client is already writing."""
+    the writers, reads the final state from the primary and judges it. The client is already writing.
+
+    `forked_at` is the client's clock when the universe was made; what was written from then on is the universe's
+    own, the rest it inherited. Without it the trial's start is taken."""
     client = cluster.machines[target.client]
     thawed = await thaw(platform, cluster, target, now=now, sleep=sleep)
     began = now()
-    guest_began = float((await platform.sh(client, GUEST_CLOCK)).ok("reading the client's clock"))
+    guest_began = await clock(platform, cluster, target)
     events: list[dict] = []
 
     async def do(action: Action) -> None:
@@ -266,6 +275,9 @@ async def run_trial(
     ops = parse_ops((await platform.sh(client, target.read_ops(), timeout=60)).ok("reading the client's log"))
     final = None
     if settled.agreed:
+        # A failover can end while the writers are being stopped: the read is from whoever is the primary now.
+        settled = await settle(platform, cluster, target, timeout=settle_timeout, now=now, sleep=sleep)
+    if settled.agreed:
         await sleep(0.5)  # the last acknowledged writes reach the primary's set before it is read
         final = parse_members(
             (await platform.sh(client, target.read_members(settled.primary), timeout=60)).ok("the final read")
@@ -280,7 +292,8 @@ async def run_trial(
         for node, log in zip(target.servers, logs, strict=True)
         if not isinstance(log, BaseException)
     }
-    own = {op.value for op in ops if op.outcome == "ok" and op.start >= guest_began}
+    since = guest_began if forked_at is None else min(forked_at, guest_began)
+    own = {op.value for op in ops if op.outcome == "ok" and op.start >= since}
 
     inner = {cluster.overlay.inner(node): node for node in target.servers}
     window = verdict.lost_window

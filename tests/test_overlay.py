@@ -64,3 +64,12 @@ def test_names_are_unique_and_there_is_room_for_them():
 
 def test_hosts_lines_name_every_node_by_its_inner_address():
     assert three().hosts() == "10.99.0.1 r1\n10.99.0.2 r2\n10.99.0.3 c1\n"
+
+
+def test_a_stitch_stops_at_the_first_peer_it_cannot_point_at():
+    # Joined with ';' a failed line was hidden by the next one's success, and the universe ran with a partition
+    # nobody had scheduled.
+    script = Overlay(("a", "b", "c")).stitch("a", {"b": "10.64.0.2", "c": "10.64.0.3"})
+    assert script.count("bridge fdb replace") == 2 and " && " in script and ";" not in script
+    cut = Overlay(("a", "b", "c")).stitch("a", {"b": "10.64.0.2", "c": "10.64.0.3"}, cut={"b"})
+    assert "(bridge fdb del" in cut and "|| true) && bridge fdb replace" in cut

@@ -38,3 +38,11 @@ def test_run_takes_the_memory_of_a_machine():
 
 def test_too_little_memory_is_refused(monkeypatch, capsys):
     assert "at least 64 MiB" in refused(["run", "--memory-mib", "16"], monkeypatch, capsys)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [["bench", "--cold", "0"], ["bench", "--universes", "0"], ["run", "--cold", "-1"], ["run", "--warm", "-1"]],
+)
+def test_counts_that_would_break_a_run_after_minutes_of_work_are_refused_at_once(argv, monkeypatch, capsys):
+    assert "at least" in refused(argv, monkeypatch, capsys)
