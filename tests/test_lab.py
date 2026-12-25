@@ -30,6 +30,7 @@ def lab(
     members="1\n2\n",
     sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n",
     info=HEALTHY,
+    stalls="",
 ):
     platform = FakePlatform()
     target = RedisSentinel()
@@ -41,6 +42,7 @@ def lab(
         "ops.jsonl": ops,
         "smembers": members,
         "time.time()": "100.5",
+        "cat /var/log/stalls": stalls,
     }
     return platform, target, cluster, Clock()
 
@@ -222,3 +224,10 @@ def test_a_sentinel_that_does_not_answer_is_not_taken_for_one_that_is_ready():
     platform.sh = sh
     with pytest.raises(RuntimeError, match="did not answer"):
         asyncio.run(thaw(platform, cluster, target, now=clock.now, sleep=clock.sleep))
+
+
+def test_a_trial_keeps_what_each_server_saw_its_clocks_do():
+    # A paused machine's wall clock is set right when it runs again; its monotonic clock is what the watcher compares.
+    _, _, result = trial("control:", stalls="1766681740.6 3.012 0.051\n")
+    assert result.stalls["r2"] == [(1766681740.6, 3.012, 0.051)]
+    assert result.to_json()["stalls"]["r1"] == [(1766681740.6, 3.012, 0.051)]

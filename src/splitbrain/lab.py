@@ -12,7 +12,7 @@ from .group import Cluster, Pair, destroy, stitch
 from .overlay import Overlay
 from .platform import Boot, Platform
 from .schedule import Action, Schedule
-from .targets.redis_sentinel import RedisSentinel, majority, online_replicas, parse_members, parse_ops
+from .targets.redis_sentinel import RedisSentinel, majority, online_replicas, parse_members, parse_ops, parse_stalls
 
 Now = Callable[[], float]
 Sleep = Callable[[float], Awaitable[None]]
@@ -51,6 +51,9 @@ class Trial:
     """Why the trial could not be run to its end; a broken trial says nothing about the target."""
     said: dict[str, list[str]] = field(default_factory=dict)
     """The last things each server's sentinel logged about the primary: the evidence for what the trial found."""
+    stalls: dict[str, list[tuple[float, float, float]]] = field(default_factory=dict)
+    """Each time a server saw one of its clocks move more than half a second between two looks 50 ms apart: when
+    (wall clock), how far the wall clock moved, how far the monotonic clock moved. A fork inherits its base's."""
     steps: dict[str, float] = field(default_factory=dict)
     """How far the fork stepped each machine's clock, in seconds. Sentinel forgives 2."""
     silence: float | None = None
@@ -170,6 +173,19 @@ async def clock_offsets(platform: Platform, cluster: Cluster) -> dict[str, float
     return {
         node: float(answer.ok(f"reading {node}'s clocks")) for node, answer in zip(cluster.machines, asked, strict=True)
     }
+
+
+async def wall_lag(platform: Platform, cluster: Cluster, wall: Callable[[], float] = time.time) -> dict[str, float]:
+    """For each machine, how far its wall clock is behind this host's, to about the time one question takes. A
+    guest whose clocks stand still while it is paused, and are not put right after, falls behind by every pause."""
+
+    async def one(machine: str) -> float:
+        before = wall()
+        answer = await platform.sh(machine, GUEST_CLOCK)
+        return round((before + wall()) / 2 - float(answer.ok("reading a clock")), 3)
+
+    lags = await asyncio.gather(*(one(machine) for machine in cluster.machines.values()))
+    return dict(zip(cluster.machines, lags, strict=True))
 
 
 async def thaw(
@@ -308,6 +324,15 @@ async def run_trial(
         for node, log in zip(target.servers, logs, strict=True)
         if not isinstance(log, BaseException)
     }
+    noted = await asyncio.gather(
+        *(platform.sh(cluster.machines[node], target.stalls(), timeout=15) for node in target.servers),
+        return_exceptions=True,
+    )
+    stalls = {
+        node: parse_stalls(one.output)
+        for node, one in zip(target.servers, noted, strict=True)
+        if not isinstance(one, BaseException)
+    }
     since = guest_began if forked_at is None else min(forked_at, guest_began)
     own = {op.value for op in ops if op.outcome == "ok" and op.start >= since}
 
@@ -324,6 +349,7 @@ async def run_trial(
         lost_window=(round(window[0] - guest_began, 3), round(window[1] - guest_began, 3)) if window else None,
         events=events,
         said=said,
+        stalls=stalls,
         silence=longest_silence(ops, guest_began),
         acknowledged_since_fork=len(own),
         lost_since_fork=len(own.intersection(verdict.lost)),

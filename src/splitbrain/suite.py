@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from .group import Cluster, Cut, cut, destroy, forget, fork, keep
-from .lab import Now, Sleep, Trial, build, clock, clock_offsets, run_trial, thaw
+from .lab import Now, Sleep, Trial, build, clock, clock_offsets, run_trial, thaw, wall_lag
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
 from .targets.redis_sentinel import RedisSentinel, parse_stalls
@@ -105,7 +105,7 @@ async def run_forked(
     todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for _ in range(repeats) for s in schedules)]
     trials: list[Trial] = []
     notes = {} if notes is None else notes
-    notes.update(base_tilt_waits=[], base_steps=[], base_stalls={})
+    notes.update(base_tilt_waits=[], base_steps=[], base_wall_lag=[], base_stalls={})
 
     async def one(schedule: Schedule, tag: str, taken: Cut, lived: dict[str, float]) -> Trial:
         began = now()
@@ -153,7 +153,7 @@ async def run_forked(
             waited = await thaw(platform, base, target, now=now, sleep=sleep)  # never cut a cluster that is in TILT
             if waited >= 1:
                 notes["base_tilt_waits"].append(round(waited, 3))
-            lived = await clock_offsets(platform, base)
+            lived, behind = await asyncio.gather(clock_offsets(platform, base), wall_lag(platform, base))
             taken = await cut(platform, base, f"{base.tag}-{start // parallel:03d}")
         except Exception as error:  # noqa: BLE001
             broken = [_broken(schedule, tag, error, now() - began) for schedule, tag in batch]
@@ -164,9 +164,12 @@ async def run_forked(
             continue
         cut_seconds = taken.still
         try:
-            after, *done = await asyncio.gather(
-                clock_offsets(platform, base), *(one(schedule, tag, taken, lived) for schedule, tag in batch)
+            after, behind_after, *done = await asyncio.gather(
+                clock_offsets(platform, base),
+                wall_lag(platform, base),
+                *(one(schedule, tag, taken, lived) for schedule, tag in batch),
             )
+            notes["base_wall_lag"].append({"still": taken.still, "before": behind, "after": behind_after})
             notes["base_steps"].append({node: round(after[node] - lived[node], 3) for node in after})
         finally:
             await forget(platform, taken)

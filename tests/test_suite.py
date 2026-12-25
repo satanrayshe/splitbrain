@@ -271,3 +271,13 @@ def test_the_run_keeps_the_stalls_the_base_cluster_saw():
     schedules = [parse("control:", target.nodes)]
     asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
     assert notes["base_stalls"]["r1"] == [(100.5, 2.4, 0.05)]
+
+
+def test_each_cut_records_how_far_the_base_clocks_are_behind_the_host_before_and_after():
+    # A guest whose clocks stand still while it is paused falls behind the host by the length of every pause.
+    platform, target, base, clock = setup()
+    notes: dict = {}
+    schedules = [parse("control:", target.nodes)]
+    asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
+    (one,) = notes["base_wall_lag"]
+    assert set(one) == {"still", "before", "after"} and set(one["before"]) == set(target.nodes) == set(one["after"])
