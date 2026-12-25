@@ -18,6 +18,15 @@ restart that takes all three servers back to an old snapshot, and a 3 second sta
 
 ![A running cluster is cut and forked into universes, each given a different fault](docs/how-it-works.svg)
 
+## Where to look
+
+| The question | Where the answer is |
+|---|---|
+| What does it do with virtax? | The table under "What it does with virtax" below; [`group.py`](src/splitbrain/group.py) (cut, fork), [`overlay.py`](src/splitbrain/overlay.py), [`platform.py`](src/splitbrain/platform.py) (every SDK call it makes) |
+| How hard was it? | "The parts that were hard" below; the integration tests in [`tests/test_real.py`](tests/test_real.py) that pin each one on real machines |
+| How well is it built? | [`tests/`](tests) (126 unit tests, 7 on real microVMs), [the CI job](.github/workflows/ci.yml) and [a run of it](https://github.com/satanrayshe/splitbrain/actions/runs/51817303099), the raw results in [`results/`](results), and "Limits" at the end |
+| Can I see it run? | "Run it" below: one command against any virtax cluster, or the `ci` workflow on a fork of this repository |
+
 ## Why fork a cluster
 
 A failure test needs a cluster that is in the middle of real work: connections open, replication streaming, clients
