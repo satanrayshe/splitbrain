@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import statistics
 from collections.abc import Sequence
 
 from .lab import Trial
@@ -79,6 +80,42 @@ def markdown(trials: Sequence[Trial]) -> str:
             f"| {_name(trial)} | {faults} | {trial.acknowledged_since_fork} | {lost} | {before} | {window}"
             f" | {silence} | {trial.primary_after or ''} | {setup_text} | {_seconds(trial, 'step')}"
             f" | {_seconds(trial, 'thaw', 1)} |"
+        )
+    return "\n".join(rows) + "\n"
+
+
+def _spread(values: Sequence[float], places: int) -> str:
+    if not values:
+        return ""
+    middle, low, high = statistics.median(values), min(values), max(values)
+    return f"{middle:.{places}f} ({low:.{places}f} to {high:.{places}f})"
+
+
+def by_schedule(trials: Sequence[Trial]) -> str:
+    """One row for each schedule over all its runs: how often it lost writes, and the median and range of what it
+    lost and of how long the clients went unanswered."""
+    rows = [
+        "| schedule | faults (seconds after the fork) | runs | runs that lost writes | lost since the fork: median "
+        "(range) | acknowledged since the fork (median) | longest silence in s: median (range) | primary after |",
+        "|---|---|---:|---:|---:|---:|---:|---|",
+    ]
+    groups: dict[str, list[Trial]] = {}
+    for trial in trials:
+        groups.setdefault(trial.schedule, []).append(trial)
+    for runs in groups.values():
+        good = [t for t in runs if t.verdict is not None and not t.error and not t.verdict.unreadable]
+        broken = len(runs) - len(good)
+        primaries: dict[str, int] = {}
+        for trial in good:
+            primaries[trial.primary_after or "none"] = primaries.get(trial.primary_after or "none", 0) + 1
+        counted = f"{len(good)}" + (f" ({broken} broken)" if broken else "")
+        acknowledged = f"{statistics.median(t.acknowledged_since_fork for t in good):.0f}" if good else ""
+        rows.append(
+            f"| {_name(runs[0])} | {_faults(runs[0]).replace('|', chr(92) + '|')} | {counted}"
+            f" | {sum(1 for t in good if t.lost_since_fork)} of {len(good)}"
+            f" | {_spread([t.lost_since_fork for t in good], 0)} | {acknowledged}"
+            f" | {_spread([t.silence for t in good if t.silence is not None], 1)}"
+            f" | {', '.join(f'{node} {count}' for node, count in sorted(primaries.items()))} |"
         )
     return "\n".join(rows) + "\n"
 

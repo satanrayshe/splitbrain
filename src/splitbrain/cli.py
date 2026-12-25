@@ -23,7 +23,7 @@ from . import __version__
 from .group import cut, destroy, fork
 from .lab import bake, build
 from .platform import VirtaxPlatform
-from .report import markdown, one_line, summary
+from .report import by_schedule, markdown, one_line, summary
 from .schedule import parse
 from .suite import default_suite, run_cold, run_forked
 from .targets import TARGETS
@@ -170,11 +170,12 @@ async def run(args: argparse.Namespace) -> int:
     write(
         out,
         "RESULTS.md",
-        f"# {target.name} ({target.variant}), run {run_id}\n\n{table}"
+        f"# {target.name} ({target.variant}), run {run_id}\n\n## By schedule\n\n{by_schedule(trials)}"
+        f"\n## Every trial\n\n{table}"
         + (f"\n## Cold (a new cluster per schedule)\n\n{markdown(cold)}" if cold else ""),
     )
     say()
-    say(table)
+    say(by_schedule(trials) if args.repeats > 1 else table)
     say(
         f"{counts['trials']} trials: {counts['passed']} lost nothing, {counts['lost_writes']} acknowledged writes lost "
         f"in the rest, {counts['errors']} broken, {counts['unsettled']} unsettled"
