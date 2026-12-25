@@ -1,0 +1,29 @@
+name: spike
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - spike/**
+      - .github/workflows/spike.yml
+      - .github/actions/virtax/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fork-group:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/virtax
+      - run: pip install --quiet virtax
+      - run: python spike/fork_group.py
+      - name: Logs on failure
+        if: failure()
+        run: sudo journalctl --no-pager -n 120 -u 'virtax-*' || true
