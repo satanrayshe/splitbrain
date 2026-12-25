@@ -1,0 +1,46 @@
+{
+ "run": "b1225-183950",
+ "host": {
+  "splitbrain": "0.1.0",
+  "kernel": "7.0.0-1020-azure",
+  "machine": "x86_64",
+  "processors": 4,
+  "virtax_sdk": "0.1.21",
+  "memory_gib": 15.6,
+  "cpu": "AMD EPYC 9V74 80-Core Processor"
+ },
+ "machines_per_universe": 4,
+ "cold_build_seconds": [
+  7.964,
+  7.124,
+  7.201,
+  7.478,
+  7.686
+ ],
+ "fork_seconds": [
+  1.043,
+  0.531,
+  0.618,
+  0.68,
+  0.715,
+  0.745,
+  0.875,
+  1.064
+ ],
+ "stages": {
+  "bake": 14.955,
+  "cut": 0.332
+ },
+ "fork_median": 0.73,
+ "cold_median": 7.478,
+ "universes_alive": 8,
+ "host_memory_per_universe_mib": 61.1,
+ "nominal_memory_per_universe_mib": 512,
+ "removed": {
+  "machines": 36,
+  "points": 4,
+  "disks": 1,
+  "networks": 9,
+  "failed": []
+ }
+}
