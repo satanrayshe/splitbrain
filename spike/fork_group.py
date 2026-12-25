@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import virtax
 
-IMAGE = "public.ecr.aws/docker/library/redis:7-alpine"
+IMAGES = ["mirror.gcr.io/library/redis:7-alpine", "docker.io/library/redis:7-alpine", "public.ecr.aws/docker/library/redis:7-alpine"]
 IDLE = ["tail", "-f", "/dev/null"]
 INNER = {"a": "10.99.0.1", "b": "10.99.0.2"}
 MAC = {"a": "02:00:00:00:00:01", "b": "02:00:00:00:00:02"}
@@ -68,8 +68,20 @@ def stitch(c, machines):
 with virtax.Client() as c:
     one = c.network.create(name="one")
     two = c.network.create(name="two")
-    with step("image"):
-        image = c.image.oci(IMAGE)
+    image = None
+    for ref in IMAGES:
+        with step(f"image {ref}"):
+            disk = c.disk.from_image(ref)
+            for _ in range(80):
+                disk = c.disk.get(disk.id)
+                if disk.ready or disk.failed:
+                    break
+                time.sleep(0.5)
+        if disk.ready:
+            image = virtax.FromOci(disk=disk.id, says=disk.says)
+            break
+        print("   not ready:", disk.failed or disk.waiting)
+        attempt("remove", lambda: c.disk.remove(disk.id))
 
     with step("bake: boot"):
         baker = c.machine.create(image, name="baker", memory=512 * virtax.MiB, command=IDLE,
