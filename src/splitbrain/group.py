@@ -114,8 +114,11 @@ async def keep(platform: Platform, taken: Cut) -> None:
 async def forget(platform: Platform, taken: Cut) -> list[str]:
     """Removes the cut's points; answers the ones that could not be removed."""
     removed = await asyncio.gather(*(platform.remove_point(p) for p in taken.points.values()), return_exceptions=True)
-    return [f"{point}: {result}" for point, result in zip(taken.points.values(), removed, strict=True)
-            if isinstance(result, BaseException)]
+    return [
+        f"{point}: {result}"
+        for point, result in zip(taken.points.values(), removed, strict=True)
+        if isinstance(result, BaseException)
+    ]
 
 
 async def fork(platform: Platform, taken: Cut, tag: str) -> Cluster:

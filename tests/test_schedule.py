@@ -22,7 +22,14 @@ def test_actions_come_out_in_time_order_whatever_order_they_were_written_in():
 def test_every_platform_fault_parses():
     text = "x: 1 pause r1; 2 resume r1; 3 hibernate r2; 4 wake r2; 5 unplug r3; 6 plug r3; 7 crash r1; 8 restart r1"
     assert [a.kind for a in parse(text, NODES).actions] == [
-        "pause", "resume", "hibernate", "wake", "unplug", "plug", "crash", "restart",
+        "pause",
+        "resume",
+        "hibernate",
+        "wake",
+        "unplug",
+        "plug",
+        "crash",
+        "restart",
     ]
 
 
@@ -33,17 +40,17 @@ def test_a_schedule_with_nothing_in_it_is_the_control():
 @pytest.mark.parametrize(
     "bad",
     [
-        "x: 3 cut r9|r2",          # no such node
-        "x: 3 cut r1|r1",          # cut from itself
-        "x: 3 cut r1",             # cut from nobody
-        "x: 3 explode r1",         # no such fault
-        "x: -1 pause r1",          # before the start
-        "x: soon pause r1",        # not a time
-        "x: 3 pause",              # nobody named
-        "x: 3 heal r1",            # heal takes no node
+        "x: 3 cut r9|r2",  # no such node
+        "x: 3 cut r1|r1",  # cut from itself
+        "x: 3 cut r1",  # cut from nobody
+        "x: 3 explode r1",  # no such fault
+        "x: -1 pause r1",  # before the start
+        "x: soon pause r1",  # not a time
+        "x: 3 pause",  # nobody named
+        "x: 3 heal r1",  # heal takes no node
         "no colon here",
-        ": 3 heal",                # no name
-        "a b: 3 heal",             # name with a space
+        ": 3 heal",  # no name
+        "a b: 3 heal",  # name with a space
     ],
 )
 def test_what_cannot_be_run_is_refused_with_the_line_that_is_wrong(bad):
@@ -59,7 +66,13 @@ def test_the_length_of_a_schedule_is_its_last_action():
 
 def test_what_is_still_broken_at_the_end_is_named_so_the_runner_can_undo_it():
     schedule = parse("x: 1 pause r1; 2 hibernate r2; 3 wake r2; 4 unplug r3; 5 cut r1|r2; 6 crash r2", NODES)
-    assert schedule.left_broken() == {"paused": ("r1",), "hibernated": (), "unplugged": ("r3",), "crashed": ("r2",), "cut": True}
+    assert schedule.left_broken() == {
+        "paused": ("r1",),
+        "hibernated": (),
+        "unplugged": ("r3",),
+        "crashed": ("r2",),
+        "cut": True,
+    }
 
 
 def test_a_healed_schedule_leaves_nothing_broken():

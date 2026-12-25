@@ -71,7 +71,9 @@ def test_a_forked_cluster_keeps_the_tcp_sessions_it_had_at_the_cut(loop, lab):
         universe = await fork(platform, taken, "tcp")
         try:
             await asyncio.sleep(3)
-            after = replica_sessions((await platform.sh(universe.machines[r1], f"redis-cli -h {inner} client list")).ok())
+            after = replica_sessions(
+                (await platform.sh(universe.machines[r1], f"redis-cli -h {inner} client list")).ok()
+            )
             outer = {await platform.address(m) for m in universe.machines.values()}
             base_outer = {await platform.address(m) for m in base.machines.values()}
         finally:
@@ -116,7 +118,7 @@ def trial(loop, lab, line, tag):
         seen = await platform.sh(
             universe.machines["r2"],
             f"echo '--- {when}, seen from r2'; ping -c 1 -W 1 {r1} | sed -n 2p; bridge fdb show dev vx0;"
-            f" redis-cli -h {r2} -p 26379 sentinel master mymaster | paste - - | grep -E 'flags|num-other|quorum|down-after';"
+            f" redis-cli -h {r2} -p 26379 sentinel master mymaster | paste - - | grep -E 'flags|num-other|quorum';"
             " tail -n 12 /var/log/sentinel.log",
         )
         print(seen.output)
@@ -125,6 +127,7 @@ def trial(loop, lab, line, tag):
         taken = await cut(platform, base, f"fresh-{tag}")  # fresh, so the copy's clock steps by a moment only
         universe = await fork(platform, taken, tag)
         try:
+
             async def half_way():
                 await asyncio.sleep(9)
                 await look(universe, "9 s in")

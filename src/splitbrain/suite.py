@@ -29,16 +29,29 @@ def default_suite(target: RedisSentinel) -> list[Schedule]:
         f"crash-primary-restart-10s: 3 crash {primary}; 13 restart {primary}",
     ]
     suite = [parse(line, nodes) for line in lines]
-    suite += sweep(f"isolate-primary-{{d}}s: 3 cut {primary}|{others}; {{end}} heal", nodes,
-                   d=[1, 2, 4, 6, 10, 15], end=lambda d: 3 + d)
-    suite += sweep(f"pause-primary-{{d}}s: 3 pause {primary}; {{end}} resume {primary}", nodes,
-                   d=[2, 6, 12], end=lambda d: 3 + d)
+    suite += sweep(
+        f"isolate-primary-{{d}}s: 3 cut {primary}|{others}; {{end}} heal",
+        nodes,
+        d=[1, 2, 4, 6, 10, 15],
+        end=lambda d: 3 + d,
+    )
+    suite += sweep(
+        f"pause-primary-{{d}}s: 3 pause {primary}; {{end}} resume {primary}", nodes, d=[2, 6, 12], end=lambda d: 3 + d
+    )
     return suite
 
 
 def _broken(schedule: Schedule, tag: str, error: BaseException, setup: float) -> Trial:
-    return Trial(schedule=schedule.line(), tag=tag, verdict=None, settled=False, primary_after=None,
-                 lost_window=None, seconds={"setup": round(setup, 3)}, error=f"{type(error).__name__}: {error}")
+    return Trial(
+        schedule=schedule.line(),
+        tag=tag,
+        verdict=None,
+        settled=False,
+        primary_after=None,
+        lost_window=None,
+        seconds={"setup": round(setup, 3)},
+        error=f"{type(error).__name__}: {error}",
+    )
 
 
 async def _each(jobs, parallel: int) -> list[Trial]:

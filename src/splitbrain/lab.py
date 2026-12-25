@@ -99,7 +99,9 @@ async def build(
                 raise result
         hosts = overlay.hosts().replace("\n", "\\n")
         for node, machine in machines.items():
-            (await platform.sh(machine, f"{overlay.setup(node)} && printf '{hosts}' >> /etc/hosts")).ok(f"overlay on {node}")
+            (await platform.sh(machine, f"{overlay.setup(node)} && printf '{hosts}' >> /etc/hosts")).ok(
+                f"overlay on {node}"
+            )
         await stitch(platform, cluster)
         for node in target.servers:
             (await platform.sh(machines[node], target.start(node, overlay))).ok(f"starting {node}")
@@ -214,8 +216,14 @@ async def run_trial(
     async def do(action: Action) -> None:
         started = now()
         await apply(platform, cluster, target, action)
-        events.append({"due": action.at, "at": round(started - began, 3), "took": round(now() - started, 3),
-                       "what": action.words().split(" ", 1)[1]})
+        events.append(
+            {
+                "due": action.at,
+                "at": round(started - began, 3),
+                "took": round(now() - started, 3),
+                "what": action.words().split(" ", 1)[1],
+            }
+        )
 
     for action in schedule.actions:
         await sleep(began + action.at - now())
@@ -243,7 +251,9 @@ async def run_trial(
     final = None
     if settled.agreed:
         await sleep(0.5)  # the last acknowledged writes reach the primary's set before it is read
-        final = parse_members((await platform.sh(client, target.read_members(settled.primary), timeout=60)).ok("the final read"))
+        final = parse_members(
+            (await platform.sh(client, target.read_members(settled.primary), timeout=60)).ok("the final read")
+        )
     verdict = check(ops, final)
 
     inner = {cluster.overlay.inner(node): node for node in target.servers}
@@ -256,6 +266,10 @@ async def run_trial(
         primary_after=inner.get(settled.primary) if settled.primary else None,
         lost_window=(round(window[0] - guest_began, 3), round(window[1] - guest_began, 3)) if window else None,
         events=events,
-        seconds={"thaw": round(thawed, 3), "faults": round(faults_done - began, 3), "settle": round(settle_done - faults_done, 3),
-                 "read": round(now() - settle_done, 3)},
+        seconds={
+            "thaw": round(thawed, 3),
+            "faults": round(faults_done - began, 3),
+            "settle": round(settle_done - faults_done, 3),
+            "read": round(now() - settle_done, 3),
+        },
     )

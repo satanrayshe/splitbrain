@@ -22,14 +22,23 @@ class Clock:
         self.t += max(seconds, 0.0)
 
 
-def lab(ops='{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n', members="1\n2\n",
-        sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n", info=HEALTHY):
+def lab(
+    ops='{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n',
+    members="1\n2\n",
+    sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n",
+    info=HEALTHY,
+):
     platform = FakePlatform()
     target = RedisSentinel()
     machines = {name: platform._machine(name) for name in target.nodes}
     cluster = Cluster(tag="u1", network="net_u1", machines=machines, overlay=Overlay(target.nodes))
-    platform.outputs = {"get-master-addr-by-name": sentinels, "info replication": info, "ops.jsonl": ops,
-                        "smembers": members, "time.time()": "100.5"}
+    platform.outputs = {
+        "get-master-addr-by-name": sentinels,
+        "info replication": info,
+        "ops.jsonl": ops,
+        "smembers": members,
+        "time.time()": "100.5",
+    }
     return platform, target, cluster, Clock()
 
 
@@ -60,7 +69,7 @@ def test_a_cut_is_made_in_both_nodes_and_a_heal_unmakes_it():
 def test_a_paused_node_is_not_talked_to_until_it_runs_again():
     platform, cluster, _ = trial("x: 1 pause r1; 2 cut r2|r3; 8 resume r1; 9 heal")
     r1 = cluster.machines["r1"]
-    between = platform.calls[platform.calls.index(("pause", r1)): platform.calls.index(("resume", r1))]
+    between = platform.calls[platform.calls.index(("pause", r1)) : platform.calls.index(("resume", r1))]
     assert not [call for call in between if call[0] == "sh" and call[1] == r1]
 
 
@@ -104,21 +113,27 @@ def test_settle_waits_for_both_replicas_to_be_online():
 
 
 def test_times_in_the_trial_are_told_from_the_fork():
-    _, _, result = trial("control:", ops='{"v": 1, "o": "ok", "s": 90.0, "e": 90.1}\n{"v": 2, "o": "ok", "s": 104.5, "e": 104.6}\n',
-                         members="1\n")
+    _, _, result = trial(
+        "control:",
+        ops='{"v": 1, "o": "ok", "s": 90.0, "e": 90.1}\n{"v": 2, "o": "ok", "s": 104.5, "e": 104.6}\n',
+        members="1\n",
+    )
     assert result.lost_window == (4.0, 4.1)
 
 
 def test_a_trial_does_not_begin_while_a_sentinel_refuses_to_act():
     # A fork from an old point steps the guests' clocks; Sentinel answers a stepped clock with 30 s of TILT.
     platform, target, cluster, clock = lab()
-    answers = iter(["sentinel_tilt:1\nsentinel_tilt:0\nsentinel_tilt:0", "sentinel_tilt:0\nsentinel_tilt:0\nsentinel_tilt:0"])
+    answers = iter(
+        ["sentinel_tilt:1\nsentinel_tilt:0\nsentinel_tilt:0", "sentinel_tilt:0\nsentinel_tilt:0\nsentinel_tilt:0"]
+    )
     real = platform.sh
 
     async def sh(machine, script, timeout=30.0):
         if "info sentinel" in script:
             platform.calls.append(("sh", machine, script))
             from splitbrain.platform import Ran
+
             return Ran(code=0, output=next(answers))
         return await real(machine, script, timeout)
 

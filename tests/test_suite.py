@@ -17,9 +17,11 @@ def setup(members="1\n2\n"):
     platform = FakePlatform()
     target = RedisSentinel()
     platform.outputs = {
-        "get-master-addr-by-name": "10.99.0.1\n10.99.0.1\n10.99.0.1\n", "info replication": HEALTHY,
+        "get-master-addr-by-name": "10.99.0.1\n10.99.0.1\n10.99.0.1\n",
+        "info replication": HEALTHY,
         "ops.jsonl": '{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n',
-        "smembers": members, "time.time()": "0.0",
+        "smembers": members,
+        "time.time()": "0.0",
     }
     machines = {node: platform._machine(node) for node in target.nodes}
     platform.networks.add("net_base")
@@ -30,8 +32,11 @@ def setup(members="1\n2\n"):
 def forked(lines, parallel=2, repeats=1, **kw):
     platform, target, base, clock = setup(**kw)
     schedules = [parse(line, target.nodes) for line in lines]
-    trials = asyncio.run(run_forked(platform, target, base, schedules, parallel=parallel, repeats=repeats,
-                                    now=clock.now, sleep=clock.sleep))
+    trials = asyncio.run(
+        run_forked(
+            platform, target, base, schedules, parallel=parallel, repeats=repeats, now=clock.now, sleep=clock.sleep
+        )
+    )
     return platform, trials
 
 
@@ -97,6 +102,7 @@ def test_no_more_universes_run_at_once_than_asked():
     asyncio.run(run_forked(platform, target, base, schedules, parallel=2, now=clock.now, sleep=clock.sleep))
     assert most == 2
 
+
 def test_a_batch_whose_cut_fails_reports_each_of_its_trials_broken_and_the_next_batch_still_runs():
     platform, target, base, clock = setup()
     failed = []
@@ -113,7 +119,6 @@ def test_a_batch_whose_cut_fails_reports_each_of_its_trials_broken_and_the_next_
     schedules = [parse(f"s{i}:", target.nodes) for i in range(2)]
     trials = asyncio.run(run_forked(platform, target, base, schedules, parallel=1, now=clock.now, sleep=clock.sleep))
     assert "no room for the point" in trials[0].error and trials[1].error is None
-
 
 
 def test_the_default_suite_parses_for_its_target_and_has_a_control():

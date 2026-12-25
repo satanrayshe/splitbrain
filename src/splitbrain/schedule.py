@@ -126,12 +126,12 @@ def parse(line: str, nodes: Sequence[str]) -> Schedule:
 def sweep(template: str, nodes: Sequence[str], **values: Sequence[float] | Callable[[float], float]) -> list[Schedule]:
     """One schedule for each value of the one swept name; the other names are worked out from it.
 
-        sweep("pause-{d}s: 3 pause r1; {end} resume r1", nodes, d=[2, 10], end=lambda d: 3 + d)
+    sweep("pause-{d}s: 3 pause r1; {end} resume r1", nodes, d=[2, 10], end=lambda d: 3 + d)
     """
     swept = {name: given for name, given in values.items() if not callable(given)}
     if len(swept) != 1:
         raise ValueError("a sweep varies exactly one name")
-    (name, points), = swept.items()
+    ((name, points),) = swept.items()
     made = []
     for point in points:
         filled = {name: point} | {other: fn(point) for other, fn in values.items() if callable(fn)}

@@ -40,7 +40,9 @@ class RedisSentinel:
     nodes = servers + (client,)
     memory_mib = 256
 
-    def __init__(self, variant: str = "default", down_after_ms: int = 3000, threads: int = 4, gap: float = 0.01) -> None:
+    def __init__(
+        self, variant: str = "default", down_after_ms: int = 3000, threads: int = 4, gap: float = 0.01
+    ) -> None:
         if variant not in VARIANTS:
             raise ValueError(f"no variant '{variant}' (there are {', '.join(VARIANTS)})")
         self.variant = variant
@@ -117,17 +119,20 @@ class RedisSentinel:
     def ask_sentinels(self, overlay: Overlay) -> str:
         """One line for each sentinel: the primary it names, or an empty line when it does not answer."""
         return "; ".join(
-            f"echo \"$(timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 sentinel get-master-addr-by-name {SERVICE}"
-            ' 2>/dev/null | head -n 1)\"'
+            f'echo "$(timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 sentinel get-master-addr-by-name {SERVICE}'
+            ' 2>/dev/null | head -n 1)"'
             for node in self.servers
         )
 
     def ask_tilt(self, overlay: Overlay) -> str:
         """One line for each sentinel that answers: sentinel_tilt:1 while it refuses to act."""
-        return "; ".join(
-            f"timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 info sentinel 2>/dev/null | grep sentinel_tilt:"
-            for node in self.servers
-        ) + "; true"
+        return (
+            "; ".join(
+                f"timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 info sentinel 2>/dev/null | grep sentinel_tilt:"
+                for node in self.servers
+            )
+            + "; true"
+        )
 
     def ask_replication(self, address: str) -> str:
         return f"timeout 2 redis-cli -h {address} info replication 2>/dev/null"

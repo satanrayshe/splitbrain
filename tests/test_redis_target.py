@@ -53,7 +53,10 @@ def test_the_majority_of_the_sentinels_names_the_primary():
 
 
 def test_replicas_that_are_online_are_counted_from_what_the_primary_says():
-    info = "role:master\nconnected_slaves:2\nslave0:ip=10.99.0.2,port=6379,state=online,offset=1,lag=0\nslave1:ip=10.99.0.3,port=6379,state=wait_bgsave,offset=0,lag=0\n"
+    info = (
+        "role:master\nconnected_slaves:2\nslave0:ip=10.99.0.2,port=6379,state=online,offset=1,lag=0\n"
+        "slave1:ip=10.99.0.3,port=6379,state=wait_bgsave,offset=0,lag=0\n"
+    )
     assert online_replicas(info) == 1
     assert online_replicas("role:slave\nmaster_link_status:up\n") == -1
 
@@ -78,6 +81,6 @@ def test_the_final_set_is_whole_numbers_one_to_a_line():
 def test_the_workload_is_a_file_put_in_the_client_and_started_against_every_sentinel():
     t = target()
     files = t.files()
-    (path, body), = files.items()
+    ((path, body),) = files.items()
     assert path.endswith("setadd.py") and b"sadd" in body
     assert "10.99.0.1,10.99.0.2,10.99.0.3" in t.start_workload(overlay(t))

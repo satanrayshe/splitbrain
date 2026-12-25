@@ -45,7 +45,8 @@ def one_line(trial: Trial) -> str:
 
 def markdown(trials: Sequence[Trial]) -> str:
     rows = [
-        "| schedule | faults (seconds after the fork) | acknowledged | lost | lost window (s) | no answer | primary after | setup (s) |",
+        "| schedule | faults (seconds after the fork) | acknowledged | lost | lost window (s) | no answer "
+        "| primary after | setup (s) |",
         "|---|---|---:|---:|---|---:|---|---:|",
     ]
     for trial in trials:
