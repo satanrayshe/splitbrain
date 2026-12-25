@@ -49,6 +49,8 @@ class Trial:
     """Why the trial could not be run to its end; a broken trial says nothing about the target."""
     said: dict[str, list[str]] = field(default_factory=dict)
     """The last things each server's sentinel logged about the primary: the evidence for what the trial found."""
+    steps: dict[str, float] = field(default_factory=dict)
+    """How far the fork stepped each machine's clock, in seconds. Sentinel forgives 2."""
     silence: float | None = None
     """The longest time since the fork in which no write was acknowledged, in seconds."""
     acknowledged_since_fork: int = 0
@@ -154,12 +156,14 @@ async def clock(platform: Platform, cluster: Cluster, target: RedisSentinel) -> 
     return float((await platform.sh(cluster.machines[target.client], GUEST_CLOCK)).ok("reading the client's clock"))
 
 
-async def clock_offset(platform: Platform, cluster: Cluster, target: RedisSentinel) -> float:
-    """How far the client's wall clock is ahead of the time it has lived through. virtax puts a guest's wall clock
-    right whenever it lets it run again, so this grows by exactly the time the guest was not running: the
-    difference between a fork's and its original's is the step the fork saw."""
-    asked = await platform.sh(cluster.machines[target.client], GUEST_OFFSET)
-    return float(asked.ok("reading the client's clocks"))
+async def clock_offsets(platform: Platform, cluster: Cluster) -> dict[str, float]:
+    """For each machine, how far its wall clock is ahead of the time it has lived through. virtax puts a guest's
+    wall clock right whenever it lets it run again, so this grows by exactly the time the guest was not running:
+    the difference between a fork's machine and its original is the step that machine saw."""
+    asked = await asyncio.gather(*(platform.sh(machine, GUEST_OFFSET) for machine in cluster.machines.values()))
+    return {
+        node: float(answer.ok(f"reading {node}'s clocks")) for node, answer in zip(cluster.machines, asked, strict=True)
+    }
 
 
 async def thaw(

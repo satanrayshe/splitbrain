@@ -184,3 +184,24 @@ def test_the_suite_stalls_the_replicas_before_a_crash_to_see_what_a_stepped_cloc
     kinds = [(a.at, a.kind) for a in stalled.actions]
     assert kinds[:5] == [(3, "pause"), (3, "pause"), (6, "resume"), (6, "resume"), (7, "crash")]
     assert "crash-primary" in suite  # the same crash with no stall before it, to compare
+
+
+def test_the_step_is_the_largest_any_machine_of_the_universe_saw():
+    # Sentinel runs on the servers. A step measured on the client alone hid servers that had stepped further.
+    platform, target, base, clock = setup()
+    real = platform.sh
+    servers = {m for node, m in base.machines.items() if node != target.client}
+
+    async def sh(machine, script, timeout=30.0):
+        if "time.monotonic()" in script:
+            if machine in base.machines.values():
+                return Ran(code=0, output="1000.0")
+            node = machine.split("_")[1].split("-")[0]  # the fake names a machine mch_<node>-<tag>_<n>
+            return Ran(code=0, output="1000.6" if node == target.client else "1003.1")
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    schedules = [parse("control:", target.nodes)]
+    trials = asyncio.run(run_forked(platform, target, base, schedules, now=clock.now, sleep=clock.sleep))
+    assert servers and trials[0].seconds["step"] == 3.1
+    assert trials[0].steps == {"r1": 3.1, "r2": 3.1, "r3": 3.1, "c1": 0.6}
