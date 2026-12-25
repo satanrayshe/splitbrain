@@ -26,4 +26,4 @@ jobs:
       - run: python spike/fork_group.py
       - name: Logs on failure
         if: failure()
-        run: sudo journalctl --no-pager -n 120 -u 'virtax-*' || true
+        run: sudo journalctl --no-pager -u 'virtax-*' | grep -E ' (WARN|ERROR) ' | tail -n 25 || true

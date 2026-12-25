@@ -1,4 +1,4 @@
-"""Throwaway: can two machines be captured together and carried on, as a pair, on another network with the same addresses?"""
+"""Throwaway: can two machines be captured together and carried on, as a pair, with the TCP session between them intact?"""
 
 import time
 import traceback
@@ -6,32 +6,36 @@ import traceback
 import virtax
 
 IMAGE = "public.ecr.aws/docker/library/redis:7-alpine"
-RANGE = "10.80.0.0/24"
-A, B = "10.80.0.2", "10.80.0.3"
+IDLE = ["tail", "-f", "/dev/null"]
+INNER = {"a": "10.99.0.1", "b": "10.99.0.2"}
+MAC = {"a": "02:00:00:00:00:01", "b": "02:00:00:00:00:02"}
 
 
-def run(client, machine, command):
+def run(c, machine, script, quiet=False):
     out, code = b"", None
-    with client.inside.exec(machine, command) as cmd:
+    with c.inside.exec(machine, ["sh", "-c", script]) as cmd:
         cmd.end()
         for written in cmd:
             match written:
                 case virtax.Output(bytes=data):
                     out += data
-                case virtax.Exited(code=c):
-                    code = c
-    return code, out.decode(errors="replace").strip()
+                case virtax.Exited(code=k):
+                    code = k
+    text = out.decode(errors="replace").strip()
+    if not quiet:
+        print(f"   $ {script[:90]} -> {code}: {text[-300:]}", flush=True)
+    return code, text
 
 
-def step(name):
-    class T:
-        def __enter__(self):
-            self.t = time.perf_counter()
+class step:
+    def __init__(self, name):
+        self.name = name
 
-        def __exit__(self, *exc):
-            print(f"[{time.perf_counter() - self.t:7.3f}s] {name}{' FAILED' if exc[0] else ''}", flush=True)
+    def __enter__(self):
+        self.t = time.perf_counter()
 
-    return T()
+    def __exit__(self, *exc):
+        print(f"[{time.perf_counter() - self.t:7.3f}s] {self.name}{' FAILED' if exc[0] else ''}", flush=True)
 
 
 def attempt(name, fn):
@@ -39,95 +43,117 @@ def attempt(name, fn):
         with step(name):
             return fn()
     except Exception:
-        traceback.print_exc()
+        print(traceback.format_exc().strip().splitlines()[-1])
         return None
 
 
+def address(c, machine):
+    shape = c.machine.get(machine).shape
+    for device in shape.devices:
+        if getattr(device, "address", None):
+            return str(device.address)
+    raise RuntimeError(f"no address in {shape}")
+
+
+def stitch(c, machines):
+    """Points each machine's overlay at where its peers are now."""
+    real = {name: address(c, m) for name, m in machines.items()}
+    for name, m in machines.items():
+        lines = [f"bridge fdb replace {MAC[p]} dev vx0 dst {real[p]} self permanent" for p in machines if p != name]
+        run(c, m, " && ".join(lines), quiet=True)
+    return real
+
+
 with virtax.Client() as c:
-    print("sdk", getattr(virtax, "__version__", "?"))
-    with step("network one"):
-        one = c.network.create(range=RANGE, name="one")
-    two = attempt("network two, same range", lambda: c.network.create(range=RANGE, name="two"))
+    one = c.network.create(name="one")
+    two = c.network.create(name="two")
     with step("image"):
         image = c.image.oci(IMAGE)
-    with step("image again (second boot disk)"):
-        image_b = c.image.oci(IMAGE)
 
-    def boot(start, name, address, command):
-        return c.machine.create(
-            start,
-            name=name,
-            memory=256 * virtax.MiB,
-            command=command,
-            devices=[virtax.NetDevice(network=one.id, name="eth0", address=address)],
-            wait=True,
-        ).machine
+    with step("bake: boot"):
+        baker = c.machine.create(image, name="baker", memory=512 * virtax.MiB, command=IDLE,
+                                 devices=[virtax.NetDevice(network=one.id, name="eth0")], wait=True).machine
+    print("baker shape:", c.machine.get(baker).shape)
+    run(c, baker, "ip -4 addr show eth0; ip route; cat /etc/resolv.conf")
+    with step("bake: apk add"):
+        run(c, baker, "apk add --no-cache iproute2 python3 py3-redis 2>&1 | tail -n 2")
+    with step("bake: stop"):
+        run(c, baker, "sync", quiet=True)
+        c.machine.stop(baker, wait=True)
+    golden = image.disk
 
-    with step("boot a"):
-        a = boot(image, "a", A, ["redis-server", "--protected-mode", "no"])
-    with step("boot b"):
-        b = boot(image_b, "b", B, ["redis-server", "--protected-mode", "no", "--replicaof", A, "6379"])
+    def boot(name):
+        with step(f"copy golden for {name}"):
+            disk = c.disk.copy(golden, name=f"{name}-boot", wait=True)
+        with step(f"boot {name}"):
+            return c.machine.create(virtax.FromOci(disk=disk.id, says=image.says), name=name, memory=256 * virtax.MiB,
+                                    command=IDLE, devices=[virtax.NetDevice(network=one.id, name="eth0")], wait=True).machine
+
+    base = {"a": boot("a"), "b": boot("b")}
+    for name, m in base.items():
+        run(c, m, f"ip link add vx0 type vxlan id 7 dstport 4789 nolearning && ip link set vx0 address {MAC[name]} mtu 1400 up"
+                  f" && ip addr add {INNER[name]}/24 dev vx0", quiet=True)
+        for peer in base:
+            if peer != name:
+                run(c, m, f"ip neigh replace {INNER[peer]} lladdr {MAC[peer]} dev vx0 nud permanent", quiet=True)
+    print("real:", stitch(c, base))
+    run(c, base["a"], f"ping -c 2 -W 2 {INNER['b']} | tail -n 2")
+    run(c, base["a"], f"redis-server --daemonize yes --bind {INNER['a']} --protected-mode no --dir /tmp | tail -n 1")
+    run(c, base["b"], f"redis-server --daemonize yes --bind {INNER['b']} --protected-mode no --dir /tmp --replicaof {INNER['a']} 6379 | tail -n 1")
     for _ in range(40):
-        code, out = run(c, b, ["redis-cli", "info", "replication"])
-        if "master_link_status:up" in out:
+        code, out = run(c, base["b"], f"redis-cli -h {INNER['b']} info replication | grep link_status", quiet=True)
+        if "up" in out:
             break
         time.sleep(0.5)
-    print("b:", [line for line in out.splitlines() if "master" in line][:4])
-    print(run(c, a, ["redis-cli", "set", "before", "cut"]))
-    print(run(c, a, ["ip", "-4", "addr", "show", "eth0"]))
+    print("link:", out)
+    run(c, base["a"], f"redis-cli -h {INNER['a']} set before cut")
+    time.sleep(3)
+    run(c, base["a"], f"redis-cli -h {INNER['a']} client list | grep -o 'addr=[^ ]* .*age=[0-9]*' | cut -c1-60")
 
-    with step("pause both"):
-        c.machine.pause(a, wait=True)
-        c.machine.pause(b, wait=True)
-    with step("capture both"):
-        pa = c.machine.capture(a, name="a-cut")
-        pb = c.machine.capture(b, name="b-cut")
-    with step("resume both"):
-        c.machine.resume(a, wait=True)
-        c.machine.resume(b, wait=True)
+    with step("cut: pause, capture, resume"):
+        for m in base.values():
+            c.machine.pause(m, wait=True)
+        points = {name: c.machine.capture(m, name=f"{name}-cut") for name, m in base.items()}
+        for m in base.values():
+            c.machine.resume(m, wait=True)
     with step("points ready"):
-        pa = c.point.ready(pa)
-        pb = c.point.ready(pb)
-    print("point shape:", pa.shape)
-    print(run(c, a, ["redis-cli", "set", "after", "cut"]))
+        points = {name: c.point.ready(p) for name, p in points.items()}
+    run(c, base["a"], f"redis-cli -h {INNER['a']} set after cut")
 
-    target = two or attempt("network two, no range", lambda: c.network.create(name="two"))
-
-    def fork(point, name, address):
-        with step(f"copy boot disk for {name}"):
+    def fork(tag):
+        made = {}
+        for name, point in points.items():
             start = c.image.point(point)
-        with step(f"start {name} from point"):
-            return c.machine.create(
-                start,
-                name=name,
-                devices=[virtax.NetDevice(network=target.id, name="eth0", address=address if two else None)],
-                wait=True,
-            ).machine
+            made[name] = c.machine.create(start, name=f"{name}-{tag}",
+                                          devices=[virtax.NetDevice(network=two.id, name="eth0")], wait=True).machine
+        return made
 
-    with step("fork pair"):
-        a2 = attempt("fork a", lambda: fork(pa, "a2", A))
-        b2 = attempt("fork b", lambda: fork(pb, "b2", B))
-    if a2 and b2:
-        print("a2 shape:", c.machine.get(a2).shape)
-        print(run(c, a2, ["ip", "-4", "addr", "show", "eth0"]))
-        print("a2 keys:", run(c, a2, ["redis-cli", "keys", "*"]))
-        print("a2 set:", run(c, a2, ["redis-cli", "set", "only-in-fork", "1"]))
-        time.sleep(2)
-        print("b2 replication:", [l for l in run(c, b2, ["redis-cli", "info", "replication"])[1].splitlines() if "master" in l][:5])
-        print("b2 keys:", run(c, b2, ["redis-cli", "keys", "*"]))
-        print("b  keys:", run(c, b, ["redis-cli", "keys", "*"]))
-        print("a2 date:", run(c, a2, ["date", "-u"]), "host:", time.strftime("%H:%M:%S", time.gmtime()))
+    with step("fork the pair"):
+        u1 = fork("u1")
+    run(c, u1["a"], "ip -4 addr show eth0 | grep inet; date -u")
+    print("host date:", time.strftime("%H:%M:%S", time.gmtime()))
+    with step("stitch"):
+        print("real:", stitch(c, u1))
+    time.sleep(2)
+    run(c, u1["a"], f"redis-cli -h {INNER['a']} set only-in-fork 1; redis-cli -h {INNER['a']} keys '*' | tr '\\n' ' '")
+    time.sleep(1)
+    run(c, u1["a"], f"redis-cli -h {INNER['a']} client list | grep -o 'addr=[^ ]* .*age=[0-9]*' | cut -c1-60")
+    run(c, u1["b"], f"redis-cli -h {INNER['b']} info replication | grep -E 'link_status|master_sync|slave_read_repl'; redis-cli -h {INNER['b']} keys '*' | tr '\\n' ' '")
+    run(c, base["b"], f"redis-cli -h {INNER['b']} keys '*' | tr '\\n' ' '")
 
-        # A partition by unplugging and plugging a net.
-        attempt("unplug b2 eth0", lambda: c.machine.unplug(b2, "eth0"))
-        time.sleep(3)
-        print("b2 unplugged:", [l for l in run(c, b2, ["redis-cli", "info", "replication"])[1].splitlines() if "link" in l][:3])
-        attempt("plug b2 eth0", lambda: c.machine.plug(b2, virtax.NetDevice(network=target.id, name="eth0", address=B if two else None)))
-        time.sleep(5)
-        print("b2 plugged:", [l for l in run(c, b2, ["redis-cli", "info", "replication"])[1].splitlines() if "link" in l][:3])
-        print(run(c, b2, ["ip", "-4", "addr"]))
-        with step("hibernate b2"):
-            attempt("hibernate", lambda: c.machine.hibernate(b2, wait=True))
-        with step("wake b2"):
-            attempt("wake", lambda: c.machine.wake(b2, wait=True))
-        print("b2 date after wake:", run(c, b2, ["date", "-u"]), "host:", time.strftime("%H:%M:%S", time.gmtime()))
+    with step("fork the pair again"):
+        u2 = attempt("second fork", lambda: fork("u2"))
+
+    attempt("unplug b eth0", lambda: c.machine.unplug(u1["b"], "eth0"))
+    time.sleep(2)
+    run(c, u1["b"], "ip -br link | tr '\\n' ';'")
+    attempt("plug b eth0", lambda: c.machine.plug(u1["b"], virtax.NetDevice(network=two.id, name="eth0")))
+    time.sleep(2)
+    run(c, u1["b"], "ip -br -4 addr | tr '\\n' ';'; ip link show vx0 | head -n 1")
+    attempt("hibernate b", lambda: c.machine.hibernate(u1["b"], wait=True))
+    time.sleep(5)
+    attempt("wake b", lambda: c.machine.wake(u1["b"], wait=True))
+    run(c, u1["b"], "date -u")
+    print("host date:", time.strftime("%H:%M:%S", time.gmtime()))
+    attempt("resize b memory", lambda: c.machine.resize(u1["b"], memory=128 * virtax.MiB))
+    run(c, u1["b"], "free -m | sed -n 2p")
