@@ -7,6 +7,7 @@ is here to measure how many, under which fault, and whether `min-replicas-to-wri
 
 from __future__ import annotations
 
+import ipaddress
 import json
 from collections import Counter
 from collections.abc import Sequence
@@ -156,9 +157,17 @@ class RedisSentinel:
         return f"redis-cli -h {address} smembers {KEY}"
 
 
+def _is_address(text: str) -> bool:
+    try:
+        ipaddress.IPv4Address(text)
+    except ValueError:
+        return False
+    return True
+
+
 def majority(answers: Sequence[str]) -> str | None:
     """The address more than half of the sentinels name; none when they do not agree that far."""
-    named = Counter(answer.strip() for answer in answers if answer.strip())
+    named = Counter(answer.strip() for answer in answers if _is_address(answer.strip()))
     if not named:
         return None
     address, votes = named.most_common(1)[0]

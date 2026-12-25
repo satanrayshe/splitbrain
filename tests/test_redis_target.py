@@ -96,3 +96,9 @@ def test_stopping_the_workload_waits_for_the_writer_and_not_for_itself():
     # pgrep -f setadd.py also matched the shell that ran it, so the wait never ended early.
     script = RedisSentinel().stop_workload()
     assert "pgrep -f '[s]etadd.py'" in script
+
+
+def test_what_is_not_an_address_is_not_a_vote():
+    # A sentinel that was too slow leaves the shell's "Terminated" where its answer would be.
+    assert majority(["Terminated", "Terminated", "10.99.0.2"]) is None
+    assert majority(["10.99.0.2", "Terminated", "10.99.0.2"]) == "10.99.0.2"
