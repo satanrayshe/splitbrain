@@ -105,12 +105,32 @@ def test_what_is_written_in_one_universe_is_in_no_other(loop, lab):
 
 
 def trial(loop, lab, line, tag):
+    """Runs one schedule against a fork. What the servers say of themselves half way and at the end is printed, and
+    pytest shows it when the test fails."""
     platform, target, _, taken = lab
+
+    async def look(universe, when):
+        r1, r2 = (universe.overlay.inner(n) for n in target.servers[:2])
+        seen = await platform.sh(
+            universe.machines["r2"],
+            f"echo '--- {when}, seen from r2'; ping -c 1 -W 1 {r1} | sed -n 2p; bridge fdb show dev vx0;"
+            f" redis-cli -h {r2} -p 26379 sentinel master mymaster | paste - - | grep -E 'flags|num-other|quorum|down-after';"
+            " tail -n 12 /var/log/sentinel.log",
+        )
+        print(seen.output)
 
     async def go():
         universe = await fork(platform, taken, tag)
         try:
-            return await run_trial(platform, universe, target, parse(line, target.nodes))
+            async def half_way():
+                await asyncio.sleep(9)
+                await look(universe, "9 s in")
+
+            watching = asyncio.ensure_future(half_way())
+            result = await run_trial(platform, universe, target, parse(line, target.nodes))
+            await watching
+            await look(universe, "at the end")
+            return result
         finally:
             await destroy(platform, universe)
 

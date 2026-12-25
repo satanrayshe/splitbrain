@@ -29,3 +29,10 @@ addopts = "-m 'not virtax'"
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["splitbrain"]
+known-local-folder = ["fakes", "test_lab"]

@@ -17,6 +17,7 @@ import sys
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Self
 
 from . import __version__
 from .group import cut, destroy, fork
@@ -38,7 +39,7 @@ class timed:
     def __init__(self, name: str, into: dict[str, float]) -> None:
         self.name, self.into = name, into
 
-    def __enter__(self) -> timed:
+    def __enter__(self) -> Self:
         self.began = time.perf_counter()
         return self
 

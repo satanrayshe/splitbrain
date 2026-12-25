@@ -30,7 +30,7 @@ threads = int(sys.argv[2])
 gap = float(sys.argv[3])
 
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
-log = open(LOG, "a", buffering=1)
+log = open(LOG, "a", buffering=1)  # noqa: SIM115 - open for the life of the program
 writing = threading.Lock()
 
 

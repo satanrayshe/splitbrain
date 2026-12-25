@@ -1,6 +1,6 @@
 import pytest
 
-from splitbrain.schedule import Action, Schedule, parse, sweep
+from splitbrain.schedule import Action, parse, sweep
 
 NODES = ("r1", "r2", "r3", "c1")
 
