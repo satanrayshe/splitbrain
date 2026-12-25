@@ -80,7 +80,8 @@ def test_a_run_that_dies_between_trials_keeps_the_trials_it_finished(monkeypatch
     from splitbrain.schedule import parse
     from splitbrain.suite import _broken
     from splitbrain.targets.redis_sentinel import RedisSentinel
-    from tests.fakes import FakePlatform
+
+    from fakes import FakePlatform
 
     @asynccontextmanager
     async def cluster_of(run):
@@ -112,10 +113,11 @@ def test_a_clock_of_the_base_that_cannot_be_read_does_not_end_the_suite():
     # What is read off the base around a cut is a record; the trials do not depend on it.
     import asyncio
 
+    from test_suite import setup
+
+    from splitbrain.platform import Ran
     from splitbrain.schedule import parse
     from splitbrain.suite import run_forked
-    from tests.fakes import Ran
-    from tests.test_suite import setup
 
     platform, target, base, clock = setup()
     real, asked = platform.sh, []
