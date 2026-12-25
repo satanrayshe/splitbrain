@@ -1,0 +1,177 @@
+"""Redis with Sentinel, from the official image with its stock settings: three servers, each a Redis and a
+Sentinel, and one client that adds unique integers to a set.
+
+Redis replicates asynchronously, and its documentation says a failover can lose acknowledged writes. This target
+is here to measure how many, under which fault, and whether `min-replicas-to-write` bounds it as documented.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import Counter
+from collections.abc import Sequence
+from importlib import resources
+
+from ..check import Op
+from ..overlay import Overlay
+
+SERVICE = "mymaster"
+KEY = "splitbrain"
+WORKLOAD = "/opt/splitbrain/setadd.py"
+OPS = "/var/log/splitbrain/ops.jsonl"
+STOP = "/tmp/splitbrain-stop"
+VARIANTS = {
+    "default": "",
+    # What the Redis documentation recommends against losing writes on an isolated primary.
+    "guarded": " --min-replicas-to-write 1 --min-replicas-max-lag 2",
+}
+
+
+class RedisSentinel:
+    name = "redis-sentinel"
+    images = (
+        "mirror.gcr.io/library/redis:7-alpine",
+        "docker.io/library/redis:7-alpine",
+        "public.ecr.aws/docker/library/redis:7-alpine",
+    )
+    packages = ("iproute2", "python3", "py3-redis")
+    servers = ("r1", "r2", "r3")
+    client = "c1"
+    nodes = servers + (client,)
+    memory_mib = 256
+
+    def __init__(self, variant: str = "default", down_after_ms: int = 3000, threads: int = 4, gap: float = 0.01) -> None:
+        if variant not in VARIANTS:
+            raise ValueError(f"no variant '{variant}' (there are {', '.join(VARIANTS)})")
+        self.variant = variant
+        self.down_after_ms = down_after_ms
+        self.threads = threads
+        self.gap = gap
+
+    # -- what runs in the servers
+
+    def _redis(self, node: str, overlay: Overlay) -> str:
+        follow = "" if node == self.servers[0] else f" --replicaof {overlay.inner(self.servers[0])} 6379"
+        return (
+            f"redis-server --daemonize yes --bind {overlay.inner(node)} --protected-mode no --dir /data"
+            f" --logfile /var/log/redis.log{VARIANTS[self.variant]}{follow}"
+        )
+
+    def start(self, node: str, overlay: Overlay) -> str:
+        """The script that starts a node's services; nothing for the client."""
+        if node == self.client:
+            return ""
+        first = overlay.inner(self.servers[0])
+        conf = "\n".join(
+            [
+                "port 26379",
+                f"bind {overlay.inner(node)}",
+                "daemonize yes",
+                "logfile /var/log/sentinel.log",
+                "dir /tmp",
+                f"sentinel announce-ip {overlay.inner(node)}",
+                f"sentinel monitor {SERVICE} {first} 6379 2",
+                f"sentinel down-after-milliseconds {SERVICE} {self.down_after_ms}",
+                f"sentinel failover-timeout {SERVICE} 10000",
+                f"sentinel parallel-syncs {SERVICE} 1",
+            ]
+        )
+        return (
+            "sysctl -qw vm.overcommit_memory=1; mkdir -p /data /etc/splitbrain"
+            f" && printf '%s\\n' '{conf}' > /etc/splitbrain/sentinel.conf"
+            f" && {self._redis(node, overlay)} && redis-sentinel /etc/splitbrain/sentinel.conf"
+        )
+
+    def crash(self, node: str) -> str:
+        self._server(node)
+        return "pkill -9 redis-server; true"
+
+    def restart(self, node: str, overlay: Overlay) -> str:
+        """Starts the node's Redis again with the command it was first started with, as a supervisor would."""
+        self._server(node)
+        return self._redis(node, overlay)
+
+    def _server(self, node: str) -> None:
+        if node not in self.servers:
+            raise ValueError(f"{node} runs no Redis")
+
+    # -- what runs in the client
+
+    def files(self) -> dict[str, bytes]:
+        body = resources.files("splitbrain.workloads").joinpath("setadd.py").read_bytes()
+        return {WORKLOAD: body}
+
+    def start_workload(self, overlay: Overlay) -> str:
+        sentinels = ",".join(overlay.inner(node) for node in self.servers)
+        return (
+            f"rm -f {STOP}; mkdir -p /var/log/splitbrain;"
+            f" nohup python3 {WORKLOAD} {sentinels} {self.threads} {self.gap} >/var/log/splitbrain/workload.log 2>&1 &"
+        )
+
+    def stop_workload(self) -> str:
+        return f"touch {STOP}; for i in $(seq 40); do pgrep -f setadd.py >/dev/null || break; sleep 0.1; done"
+
+    def read_ops(self) -> str:
+        return f"cat {OPS}"
+
+    def ask_sentinels(self, overlay: Overlay) -> str:
+        """One line for each sentinel: the primary it names, or an empty line when it does not answer."""
+        return "; ".join(
+            f"echo \"$(timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 sentinel get-master-addr-by-name {SERVICE}"
+            ' 2>/dev/null | head -n 1)\"'
+            for node in self.servers
+        )
+
+    def ask_replication(self, address: str) -> str:
+        return f"timeout 2 redis-cli -h {address} info replication 2>/dev/null"
+
+    def read_members(self, address: str) -> str:
+        return f"redis-cli -h {address} smembers {KEY}"
+
+    def count_members(self, address: str) -> str:
+        return f"timeout 2 redis-cli -h {address} scard {KEY} 2>/dev/null"
+
+
+def majority(answers: Sequence[str]) -> str | None:
+    """The address more than half of the sentinels name; none when they do not agree that far."""
+    named = Counter(answer.strip() for answer in answers if answer.strip())
+    if not named:
+        return None
+    address, votes = named.most_common(1)[0]
+    return address if votes * 2 > len(answers) else None
+
+
+def online_replicas(info: str) -> int:
+    """How many replicas the server says are online; -1 when it is not a primary."""
+    if "role:master" not in info:
+        return -1
+    return sum(1 for line in info.splitlines() if line.startswith("slave") and "state=online" in line)
+
+
+def parse_ops(text: str) -> list[Op]:
+    ops = []
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        if not line.strip():
+            continue
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError:
+            if index == len(lines) - 1:
+                break  # the line being written when the log was read
+            raise ValueError(f"line {index + 1} of the client's log is not JSON: {line[:80]}") from None
+        if raw["o"] not in ("ok", "fail", "unknown"):
+            raise ValueError(f"line {index + 1} of the client's log has the outcome '{raw['o']}'")
+        ops.append(Op(value=int(raw["v"]), outcome=raw["o"], start=float(raw["s"]), end=float(raw["e"])))
+    return ops
+
+
+def parse_members(text: str) -> set[int]:
+    members = set()
+    for line in text.splitlines():
+        if line.strip():
+            try:
+                members.add(int(line))
+            except ValueError:
+                raise ValueError(f"the final read is not a list of numbers: {line[:120]}") from None
+    return members

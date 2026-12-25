@@ -1,0 +1,83 @@
+import pytest
+
+from splitbrain.overlay import Overlay
+from splitbrain.targets.redis_sentinel import RedisSentinel, majority, online_replicas, parse_members, parse_ops
+
+
+def target(**kw):
+    return RedisSentinel(**kw)
+
+
+def overlay(t):
+    return Overlay(t.nodes)
+
+
+def test_three_servers_and_a_client():
+    t = target()
+    assert t.servers == ("r1", "r2", "r3") and t.client == "c1" and t.nodes == ("r1", "r2", "r3", "c1")
+
+
+def test_the_first_server_starts_as_primary_and_the_others_follow_it_by_inner_address():
+    t = target()
+    o = overlay(t)
+    assert "--replicaof" not in t.start("r1", o)
+    assert "--replicaof 10.99.0.1 6379" in t.start("r2", o)
+    assert "--bind 10.99.0.3" in t.start("r3", o)
+    assert "sentinel monitor mymaster 10.99.0.1 6379 2" in t.start("r3", o)
+    assert t.start("c1", o) == ""
+
+
+def test_stock_settings_unless_a_variant_asks():
+    o = overlay(target())
+    assert "min-replicas-to-write" not in target().start("r1", o)
+    assert "--min-replicas-to-write 1" in target(variant="guarded").start("r1", o)
+    with pytest.raises(ValueError):
+        target(variant="imaginary")
+
+
+def test_a_crashed_server_comes_back_the_way_it_was_first_started():
+    t = target()
+    o = overlay(t)
+    assert "pkill -9" in t.crash("r1")
+    assert t.restart("r2", o).count("redis-server") >= 1 and "--replicaof 10.99.0.1 6379" in t.restart("r2", o)
+    with pytest.raises(ValueError):
+        t.crash("c1")
+
+
+def test_the_majority_of_the_sentinels_names_the_primary():
+    assert majority(["10.99.0.2", "10.99.0.2", "10.99.0.1"]) == "10.99.0.2"
+    assert majority(["10.99.0.2", "", "10.99.0.2"]) == "10.99.0.2"
+    assert majority(["10.99.0.1", "10.99.0.2", ""]) is None
+    assert majority(["10.99.0.1", "10.99.0.2", "10.99.0.3"]) is None
+    assert majority([]) is None
+
+
+def test_replicas_that_are_online_are_counted_from_what_the_primary_says():
+    info = "role:master\nconnected_slaves:2\nslave0:ip=10.99.0.2,port=6379,state=online,offset=1,lag=0\nslave1:ip=10.99.0.3,port=6379,state=wait_bgsave,offset=0,lag=0\n"
+    assert online_replicas(info) == 1
+    assert online_replicas("role:slave\nmaster_link_status:up\n") == -1
+
+
+def test_the_clients_log_is_read_line_by_line_and_a_torn_last_line_is_left_out():
+    text = '{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "unknown", "s": 2.0, "e": 3.0}\n{"v": 3, "o": "o'
+    ops = parse_ops(text)
+    assert [(op.value, op.outcome) for op in ops] == [(1, "ok"), (2, "unknown")]
+
+
+def test_an_outcome_the_checker_does_not_know_is_refused():
+    with pytest.raises(ValueError):
+        parse_ops('{"v": 1, "o": "maybe", "s": 1.0, "e": 1.1}\n')
+
+
+def test_the_final_set_is_whole_numbers_one_to_a_line():
+    assert parse_members("3\n1\n\n2\n") == {1, 2, 3}
+    with pytest.raises(ValueError):
+        parse_members("(error) LOADING Redis is loading the dataset in memory\n")
+
+
+def test_the_workload_is_a_file_put_in_the_client_and_started_against_every_sentinel():
+    t = target()
+    files = t.files()
+    (path, body), = files.items()
+    assert path.endswith("setadd.py") and b"sadd" in body
+    assert "10.99.0.1,10.99.0.2,10.99.0.3" in t.start_workload(overlay(t))

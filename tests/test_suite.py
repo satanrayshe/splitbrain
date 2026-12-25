@@ -1,0 +1,98 @@
+import asyncio
+
+import pytest
+
+from splitbrain.group import Cut
+from splitbrain.report import markdown, one_line, summary
+from splitbrain.schedule import parse
+from splitbrain.suite import default_suite, run_forked
+from splitbrain.targets import RedisSentinel
+
+from fakes import FakePlatform
+from test_lab import HEALTHY, Clock
+
+
+def setup(members="1\n2\n"):
+    platform = FakePlatform()
+    target = RedisSentinel()
+    platform.outputs = {
+        "get-master-addr-by-name": "10.99.0.1\n10.99.0.1\n10.99.0.1\n", "info replication": HEALTHY,
+        "ops.jsonl": '{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n',
+        "smembers": members, "time.time()": "0.0",
+    }
+    taken = Cut(name="t0", nodes=target.nodes, points={node: f"pnt_{node}" for node in target.nodes})
+    return platform, target, taken, Clock()
+
+
+def forked(lines, parallel=2, repeats=1, **kw):
+    platform, target, taken, clock = setup(**kw)
+    schedules = [parse(line, target.nodes) for line in lines]
+    trials = asyncio.run(run_forked(platform, target, taken, schedules, parallel=parallel, repeats=repeats,
+                                    now=clock.now, sleep=clock.sleep))
+    return platform, trials
+
+
+def test_every_schedule_gets_a_universe_of_its_own_and_every_universe_is_removed():
+    platform, trials = forked(["control:", "p: 1 pause r1; 2 resume r1"])
+    assert [t.schedule for t in trials] == ["control:", "p: 1 pause r1; 2 resume r1"]
+    assert platform.kinds().count("from_point") == 8
+    assert platform.machines == set() and platform.networks == set()
+
+
+def test_repeats_run_each_schedule_that_many_times():
+    _, trials = forked(["control:"], repeats=3)
+    assert len(trials) == 3 and len({t.tag for t in trials}) == 3
+
+
+def test_a_universe_is_removed_even_when_its_trial_breaks():
+    platform, target, taken, clock = setup()
+    platform.fail_on["pause"] = RuntimeError("the worker is gone")
+    schedules = [parse("p: 1 pause r1", target.nodes), parse("control:", target.nodes)]
+    trials = asyncio.run(run_forked(platform, target, taken, schedules, parallel=1, now=clock.now, sleep=clock.sleep))
+    assert platform.machines == set() and platform.networks == set()
+    assert trials[0].error and "the worker is gone" in trials[0].error and trials[0].verdict is None
+    assert trials[1].error is None and trials[1].verdict.passed
+
+
+def test_no_more_universes_run_at_once_than_asked():
+    platform, target, taken, clock = setup()
+    alive, most = 0, 0
+    real_network, real_remove = platform.network, platform.remove_network
+
+    async def network(name):
+        nonlocal alive, most
+        alive += 1
+        most = max(most, alive)
+        return await real_network(name)
+
+    async def remove_network(network_id):
+        nonlocal alive
+        alive -= 1
+        await real_remove(network_id)
+
+    platform.network, platform.remove_network = network, remove_network
+    schedules = [parse(f"s{i}:", target.nodes) for i in range(6)]
+    asyncio.run(run_forked(platform, target, taken, schedules, parallel=2, now=clock.now, sleep=clock.sleep))
+    assert most == 2
+
+
+def test_the_default_suite_parses_for_its_target_and_has_a_control():
+    target = RedisSentinel()
+    suite = default_suite(target)
+    assert suite[0].name == "control" and suite[0].actions == ()
+    assert len({s.name for s in suite}) == len(suite) >= 10
+    with pytest.raises(ValueError):
+        parse("x: 1 pause r9", target.nodes)
+
+
+def test_a_line_and_a_table_say_what_was_lost():
+    _, trials = forked(["control:", "p: 1 pause r1; 2 resume r1"], members="1\n")
+    assert "LOST 1 of 2" in one_line(trials[0])
+    table = markdown(trials)
+    assert "| control | " in table and "| p | " in table and "1 of 2" in table
+    assert summary(trials) == {"trials": 2, "passed": 0, "lost_writes": 2, "errors": 0, "unsettled": 0}
+
+
+def test_a_clean_trial_reads_as_clean():
+    _, trials = forked(["control:"])
+    assert "ok" in one_line(trials[0]) and "LOST" not in one_line(trials[0])

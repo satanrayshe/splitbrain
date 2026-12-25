@@ -1,0 +1,140 @@
+"""Against a real virtax cluster: `pytest -m virtax` with VIRTAX_API and VIRTAX_API_KEY set.
+
+One Redis Sentinel cluster is built and cut once; every test forks it.
+"""
+
+import asyncio
+import re
+import time
+
+import pytest
+
+from splitbrain.group import cut, destroy, fork
+from splitbrain.lab import bake, build, run_trial
+from splitbrain.schedule import parse
+from splitbrain.targets import RedisSentinel
+
+pytestmark = pytest.mark.virtax
+
+
+@pytest.fixture(scope="module")
+def loop():
+    made = asyncio.new_event_loop()
+    yield made
+    made.close()
+
+
+@pytest.fixture(scope="module")
+def lab(loop):
+    import virtax
+
+    from splitbrain.platform import VirtaxPlatform
+
+    client = virtax.AsyncClient()
+    loop.run_until_complete(client.__aenter__())
+    platform = VirtaxPlatform(client, f"test-{int(time.time())}")
+    target = RedisSentinel()
+
+    async def make():
+        golden = await bake(platform, target, "test")
+        base = await build(platform, target, golden, "base", warm=3.0)
+        return base, await cut(platform, base, "test-cut")
+
+    try:
+        base, taken = loop.run_until_complete(make())
+        yield platform, target, base, taken
+    finally:
+        loop.run_until_complete(platform.sweep())
+        left = loop.run_until_complete(platform.leftovers())
+        loop.run_until_complete(client.__aexit__(None, None, None))
+        assert not any(left.values()), f"left on the cluster: {left}"
+
+
+def replica_sessions(listing: str) -> dict[str, int]:
+    """addr -> age in seconds, for the connections replicas hold to a primary."""
+    found = {}
+    for line in listing.splitlines():
+        if "flags=S" in line:
+            found[re.search(r"addr=(\S+)", line).group(1)] = int(re.search(r" age=(\d+)", line).group(1))
+    return found
+
+
+def test_a_forked_cluster_keeps_the_tcp_sessions_it_had_at_the_cut(loop, lab):
+    platform, target, base, taken = lab
+
+    async def go():
+        r1 = target.servers[0]
+        inner = base.overlay.inner(r1)
+        before = replica_sessions((await platform.sh(base.machines[r1], f"redis-cli -h {inner} client list")).ok())
+        universe = await fork(platform, taken, "tcp")
+        try:
+            await asyncio.sleep(3)
+            after = replica_sessions((await platform.sh(universe.machines[r1], f"redis-cli -h {inner} client list")).ok())
+            outer = {await platform.address(m) for m in universe.machines.values()}
+            base_outer = {await platform.address(m) for m in base.machines.values()}
+        finally:
+            await destroy(platform, universe)
+        return before, after, outer, base_outer
+
+    before, after, outer, base_outer = loop.run_until_complete(go())
+    assert len(before) == 2
+    # The same two sockets, by address and port, still open in the copy: not reconnected, so their age kept counting.
+    assert set(after) == set(before)
+    assert all(age >= 3 for age in after.values())
+    # And the copy is on other outer addresses than the original.
+    assert outer.isdisjoint(base_outer)
+
+
+def test_what_is_written_in_one_universe_is_in_no_other(loop, lab):
+    platform, target, base, taken = lab
+
+    async def go():
+        one, two = await asyncio.gather(fork(platform, taken, "iso1"), fork(platform, taken, "iso2"))
+        try:
+            inner = base.overlay.inner(target.servers[0])
+
+            async def has(cluster, key):
+                return (await platform.sh(cluster.machines[target.client], f"redis-cli -h {inner} exists {key}")).ok()
+
+            (await platform.sh(one.machines[target.client], f"redis-cli -h {inner} set only-in-one 1")).ok()
+            return await has(one, "only-in-one"), await has(two, "only-in-one"), await has(base, "only-in-one")
+        finally:
+            await asyncio.gather(destroy(platform, one), destroy(platform, two))
+
+    assert loop.run_until_complete(go()) == ("1", "0", "0")
+
+
+def trial(loop, lab, line, tag):
+    platform, target, _, taken = lab
+
+    async def go():
+        universe = await fork(platform, taken, tag)
+        try:
+            return await run_trial(platform, universe, target, parse(line, target.nodes))
+        finally:
+            await destroy(platform, universe)
+
+    return loop.run_until_complete(go())
+
+
+def test_with_no_fault_nothing_is_lost(loop, lab):
+    result = trial(loop, lab, "control: ", "ctl")
+    assert result.settled and result.verdict.passed, result
+    assert result.verdict.acknowledged > 100
+    assert result.primary_after == "r1"
+
+
+def test_a_primary_cut_off_from_its_replicas_loses_what_it_acknowledged_alone(loop, lab):
+    # Redis documents this: the isolated primary keeps taking writes, the others elect a new one, and when the
+    # cut heals the old primary is made a replica and drops them.
+    result = trial(loop, lab, "isolate-primary: 3 cut r1|r2,r3; 15 heal", "iso")
+    assert result.settled, result
+    assert result.primary_after in ("r2", "r3")
+    assert len(result.verdict.lost) > 0
+    assert result.lost_window[0] >= 2.0  # nothing from before the cut is lost
+
+
+def test_a_paused_primary_is_replaced_and_comes_back_as_a_replica(loop, lab):
+    result = trial(loop, lab, "pause-primary: 3 pause r1; 13 resume r1", "pause")
+    assert result.settled, result
+    assert result.primary_after in ("r2", "r3")

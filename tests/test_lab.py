@@ -1,0 +1,109 @@
+import asyncio
+
+from splitbrain.group import Cluster
+from splitbrain.lab import run_trial, settle
+from splitbrain.overlay import Overlay
+from splitbrain.schedule import parse
+from splitbrain.targets import RedisSentinel
+
+from fakes import FakePlatform
+
+HEALTHY = "role:master\nconnected_slaves:2\nslave0:ip=a,state=online\nslave1:ip=b,state=online\n"
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def now(self):
+        return self.t
+
+    async def sleep(self, seconds):
+        self.t += max(seconds, 0.0)
+
+
+def lab(ops='{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n', members="1\n2\n",
+        sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n", info=HEALTHY):
+    platform = FakePlatform()
+    target = RedisSentinel()
+    machines = {name: platform._machine(name) for name in target.nodes}
+    cluster = Cluster(tag="u1", network="net_u1", machines=machines, overlay=Overlay(target.nodes))
+    platform.outputs = {"get-master-addr-by-name": sentinels, "info replication": info, "ops.jsonl": ops,
+                        "smembers": members, "time.time()": "100.5"}
+    return platform, target, cluster, Clock()
+
+
+def trial(line, **kw):
+    platform, target, cluster, clock = lab(**kw)
+    schedule = parse(line, target.nodes)
+    result = asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
+    return platform, cluster, result
+
+
+def test_faults_are_applied_in_order_at_their_times():
+    platform, cluster, result = trial("x: 3 pause r1; 9 resume r1")
+    faults = [call for call in platform.calls if call[0] in ("pause", "resume")]
+    assert faults == [("pause", cluster.machines["r1"]), ("resume", cluster.machines["r1"])]
+    assert [round(event["at"]) for event in result.events[:2]] == [3, 9]
+
+
+def test_a_cut_is_made_in_both_nodes_and_a_heal_unmakes_it():
+    platform, cluster, _ = trial("x: 1 cut r1|r2,r3; 5 heal")
+    mac_r1, mac_r2 = cluster.overlay.mac("r1"), cluster.overlay.mac("r2")
+    r1 = platform.scripts(cluster.machines["r1"])
+    r2 = platform.scripts(cluster.machines["r2"])
+    assert any(f"bridge fdb del {mac_r2}" in s for s in r1) and any(f"bridge fdb del {mac_r1}" in s for s in r2)
+    assert f"bridge fdb replace {mac_r2}" in [s for s in r1 if "bridge fdb" in s][-1]
+    assert cluster.cuts == set()
+
+
+def test_a_paused_node_is_not_talked_to_until_it_runs_again():
+    platform, cluster, _ = trial("x: 1 pause r1; 2 cut r2|r3; 8 resume r1; 9 heal")
+    r1 = cluster.machines["r1"]
+    between = platform.calls[platform.calls.index(("pause", r1)): platform.calls.index(("resume", r1))]
+    assert not [call for call in between if call[0] == "sh" and call[1] == r1]
+
+
+def test_what_the_schedule_leaves_broken_is_mended_before_the_final_read():
+    platform, cluster, _ = trial("x: 1 pause r1; 2 hibernate r2; 3 unplug r3; 4 cut r1|r2; 5 crash r1")
+    kinds = platform.kinds()
+    final_read = max(i for i, call in enumerate(platform.calls) if call[0] == "sh" and "smembers" in call[2])
+    for mend in ("resume", "wake", "plug"):
+        assert mend in kinds and kinds.index(mend) < final_read
+    assert any("redis-server --daemonize" in s for s in platform.scripts(cluster.machines["r1"]))
+    assert cluster.cuts == set() and cluster.dark == set()
+
+
+def test_the_verdict_counts_what_was_acknowledged_and_is_gone():
+    _, _, result = trial("control:", members="1\n")
+    assert result.verdict.lost == (2,) and not result.verdict.passed
+    assert result.primary_after == "r2"
+
+
+def test_the_final_read_comes_from_the_primary_the_sentinels_agree_on():
+    platform, _, _ = trial("control:")
+    assert [s for s in platform.scripts() if "smembers" in s][-1].startswith("redis-cli -h 10.99.0.2 ")
+
+
+def test_the_writers_are_stopped_before_the_final_read():
+    platform, _, _ = trial("control:")
+    scripts = platform.scripts()
+    stop = next(i for i, s in enumerate(scripts) if "splitbrain-stop" in s and "touch" in s)
+    assert stop < max(i for i, s in enumerate(scripts) if "smembers" in s)
+
+
+def test_a_cluster_that_never_agrees_on_a_primary_cannot_pass():
+    _, _, result = trial("control:", sentinels="10.99.0.1\n10.99.0.2\n\n")
+    assert result.settled is False and result.verdict.unreadable and not result.verdict.passed
+
+
+def test_settle_waits_for_both_replicas_to_be_online():
+    platform, target, cluster, clock = lab(info="role:master\nconnected_slaves:1\nslave0:ip=a,state=online\n")
+    settled = asyncio.run(settle(platform, cluster, target, timeout=5, now=clock.now, sleep=clock.sleep))
+    assert settled.agreed is False and settled.primary == "10.99.0.2" and clock.t >= 5
+
+
+def test_times_in_the_trial_are_told_from_the_fork():
+    _, _, result = trial("control:", ops='{"v": 1, "o": "ok", "s": 90.0, "e": 90.1}\n{"v": 2, "o": "ok", "s": 104.5, "e": 104.6}\n',
+                         members="1\n")
+    assert result.lost_window == (4.0, 4.1)
