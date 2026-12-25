@@ -2,6 +2,7 @@
 
 import time
 import traceback
+from datetime import timedelta
 
 import virtax
 
@@ -11,9 +12,9 @@ INNER = {"a": "10.99.0.1", "b": "10.99.0.2"}
 MAC = {"a": "02:00:00:00:00:01", "b": "02:00:00:00:00:02"}
 
 
-def run(c, machine, script, quiet=False):
+def run(c, machine, script, quiet=False, timeout=30):
     out, code = b"", None
-    with c.inside.exec(machine, ["sh", "-c", script]) as cmd:
+    with c.inside.exec(machine, ["sh", "-c", script], timeout=timedelta(seconds=timeout)) as cmd:
         cmd.end()
         for written in cmd:
             match written:
@@ -75,8 +76,9 @@ with virtax.Client() as c:
                                  devices=[virtax.NetDevice(network=one.id, name="eth0")], wait=True).machine
     print("baker shape:", c.machine.get(baker).shape)
     run(c, baker, "ip -4 addr show eth0; ip route; cat /etc/resolv.conf")
+    run(c, baker, "ping -c 1 -W 3 1.1.1.1 | tail -n 2; nslookup dl-cdn.alpinelinux.org 2>&1 | tail -n 3", timeout=20)
     with step("bake: apk add"):
-        run(c, baker, "apk add --no-cache iproute2 python3 py3-redis 2>&1 | tail -n 2")
+        run(c, baker, "apk add --no-cache iproute2 python3 py3-redis 2>&1 | tail -n 2", timeout=120)
     with step("bake: stop"):
         run(c, baker, "sync", quiet=True)
         c.machine.stop(baker, wait=True)
