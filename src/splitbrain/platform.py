@@ -265,7 +265,7 @@ class VirtaxPlatform:
         removed, or whose removal never answers, is listed under "failed" and the rest are still removed."""
         found = await self.leftovers()
         removed: dict = dict.fromkeys(found, 0)
-        failed: list[str] = []
+        failed: list[tuple[str, str, str]] = []
         steps = (
             ("machines", self.remove),
             ("points", self.remove_point),
@@ -278,6 +278,9 @@ class VirtaxPlatform:
                     await remove(one)
                     removed[kind] += 1
                 except Exception as error:  # noqa: BLE001 - a timeout is not a VirtaxError, and must not end it
-                    failed.append(f"{kind} {one}: {error}")
-        removed["failed"] = failed
+                    failed.append((kind, one, str(error)))
+        if failed:  # a disk that went with its machine refuses to be removed again: only what is still there failed
+            still = await self.leftovers()
+            failed = [(kind, one, error) for kind, one, error in failed if one in still.get(kind, ())]
+        removed["failed"] = [f"{kind} {one}: {error}" for kind, one, error in failed]
         return removed

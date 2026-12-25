@@ -27,7 +27,7 @@ def test_the_first_server_starts_as_primary_and_the_others_follow_it_by_inner_ad
     assert t.start("c1", o) == ""
 
 
-def test_stock_settings_unless_a_variant_asks():
+def test_redis_defaults_unless_a_variant_asks():
     o = overlay(target())
     assert "min-replicas-to-write" not in target().start("r1", o)
     assert "--min-replicas-to-write 1" in target(variant="guarded").start("r1", o)

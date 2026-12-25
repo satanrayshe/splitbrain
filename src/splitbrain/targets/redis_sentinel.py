@@ -1,4 +1,5 @@
-"""Redis with Sentinel, from the official image with its stock settings: three servers, each a Redis and a
+"""Redis with Sentinel, from the official image with Redis's default settings (Sentinel's down-after is 3 s
+unless a variant says otherwise): three servers, each a Redis and a
 Sentinel, and one client that adds unique integers to a set.
 
 Redis replicates asynchronously, and its documentation says a failover can lose acknowledged writes. This target

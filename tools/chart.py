@@ -15,7 +15,7 @@ W, H = 760, 400
 LEFT, RIGHT, TOP, BOTTOM = 64, 170, 56, 52
 SERIES = {"default": ("#257de0", "#338ced"), "guarded": ("#f47230", "#e76624")}  # light, dark
 TITLE = "Acknowledged writes lost after the primary is cut off from its replicas"
-NAMES = {"default": "stock settings", "guarded": "min-replicas-to-write 1"}
+NAMES = {"default": "Redis defaults", "guarded": "min-replicas-to-write 1"}
 
 
 def points(path: str) -> dict[int, list[int]]:
@@ -61,7 +61,7 @@ def draw(series: dict[str, dict[int, list[int]]]) -> str:
         "</style>",
         f'<rect class="bg" width="{W}" height="{H}" rx="6"/>',
         f'<text class="t" x="{LEFT}" y="24">{TITLE}</text>',
-        f'<text x="{LEFT}" y="42">Redis 7 with Sentinel, three servers. Median of {runs_each} forked runs; '
+        f'<text x="{LEFT}" y="42">Redis 7, Sentinel down-after 3 s, three servers. Median of {runs_each} forked runs; '
         "bars show the lowest and highest run.</text>",
     ]
     for value in range(0, top + 1, tick):
