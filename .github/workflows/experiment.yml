@@ -29,11 +29,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/virtax
         with:
           pool-size: 64GiB
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install --quiet -e .
@@ -56,7 +56,7 @@ jobs:
       - name: Results on the run's page
         if: always()
         run: cat results/${{ matrix.variant }}/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: suite-${{ matrix.variant }}
@@ -66,11 +66,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/virtax
         with:
           pool-size: 64GiB
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install --quiet -e .
@@ -78,7 +78,7 @@ jobs:
         env:
           MEMORY: ${{ inputs.memory }}
         run: splitbrain bench --universes 8 --cold 5 --memory-mib "$MEMORY" --out results/bench
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: bench
