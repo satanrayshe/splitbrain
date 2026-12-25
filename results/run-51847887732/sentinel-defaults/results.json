@@ -1,0 +1,6865 @@
+{
+ "run": "1225-210701",
+ "target": "redis-sentinel",
+ "variant": "sentinel-defaults",
+ "host": {
+  "splitbrain": "0.1.0",
+  "kernel": "7.0.0-1020-azure",
+  "machine": "x86_64",
+  "processors": 4,
+  "virtax_sdk": "0.1.21",
+  "memory_gib": 15.6,
+  "cpu": "AMD EPYC 7763 64-Core Processor"
+ },
+ "stages": {
+  "bake the golden disk": 12.499,
+  "build the base cluster (r1, r2, r3, c1) and warm it": 12.155,
+  "all forked trials": 902.137
+ },
+ "parallel": 4,
+ "repeats": 5,
+ "summary": {
+  "trials": 30,
+  "passed": 25,
+  "lost_writes": 53928,
+  "errors": 0,
+  "unsettled": 0
+ },
+ "setup_seconds": {
+  "fork_median": 3.0185000000000004,
+  "fork_max": 3.921,
+  "cold_median": null
+ },
+ "trials": [
+  {
+   "schedule": "control:",
+   "tag": "u000",
+   "verdict": {
+    "attempted": 7353,
+    "acknowledged": 7352,
+    "refused": 0,
+    "unanswered": 1,
+    "lost": [],
+    "recovered": [
+     1215
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 1,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [],
+   "seconds": {
+    "thaw": 28.781,
+    "heard": 0.109,
+    "faults": 0.166,
+    "settle": 2.063,
+    "read": 1.58,
+    "setup": 2.955,
+    "unstitched": 1.999,
+    "reforked": 0,
+    "step": 1.666,
+    "cut": 0.107
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [
+     "23:X 25 Dec 2026 21:07:30.968 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:08:00.942 # -tilt #tilt mode exited"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:07:31.160 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:08:01.004 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232850.048,
+      1.062,
+      0.084
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232850.564,
+      1.688,
+      0.265
+     ],
+     [
+      1798232851.26,
+      0.697,
+      0.668
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232850.766,
+      1.849,
+      0.187
+     ],
+     [
+      1798232851.185,
+      0.418,
+      0.415
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.978,
+    "r2": 1.452,
+    "r3": 1.666,
+    "c1": 0.842
+   },
+   "silence": 0.013,
+   "lost_after_mend": null,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 5989,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-20s: 3 cut r1|r2,r3; 23 heal",
+   "tag": "u001",
+   "verdict": {
+    "attempted": 6134,
+    "acknowledged": 6130,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     1213,
+     1214,
+     1215,
+     1216
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.055,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 23.0,
+     "at": 23.001,
+     "took": 0.023,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.381,
+    "heard": 0.268,
+    "faults": 23.025,
+    "settle": 2.036,
+    "read": 1.518,
+    "setup": 2.53,
+    "unstitched": 1.787,
+    "reforked": 0,
+    "step": 1.565,
+    "cut": 0.107
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": []
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232850.245,
+      1.259,
+      0.461
+     ],
+     [
+      1798232850.657,
+      0.412,
+      0.411
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232850.244,
+      1.369,
+      0.152
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232850.641,
+      1.723,
+      0.158
+     ],
+     [
+      1798232851.023,
+      0.382,
+      0.382
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.798,
+    "r2": 1.219,
+    "r3": 1.565,
+    "c1": 0.605
+   },
+   "silence": 0.021,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4897,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-45s: 3 cut r1|r2,r3; 48 heal",
+   "tag": "u002",
+   "verdict": {
+    "attempted": 19371,
+    "acknowledged": 19370,
+    "refused": 0,
+    "unanswered": 1,
+    "lost": [
+     7482,
+     7483,
+     7486,
+     7487,
+     7489,
+     7490,
+     7491,
+     7492,
+     7493,
+     7494,
+     7495,
+     7496,
+     7497,
+     7498,
+     7499,
+     7500,
+     7501,
+     7502,
+     7503,
+     7504,
+     7505,
+     7506,
+     7507,
+     7508,
+     7509,
+     7510,
+     7511,
+     7512,
+     7513,
+     7514,
+     7515,
+     7516,
+     7517,
+     7518,
+     7519,
+     7520,
+     7521,
+     7522,
+     7523,
+     7524,
+     7525,
+     7526,
+     7527,
+     7528,
+     7529,
+     7530,
+     7531,
+     7532,
+     7533,
+     7534
+    ],
+    "recovered": [
+     1215
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": [
+     1798232884.7943,
+     1798232940.4353
+    ],
+    "unreadable": false,
+    "lost_count": 10774,
+    "recovered_count": 1,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": false
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": [
+    2.984,
+    58.625
+   ],
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.016,
+     "took": 0.032,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 48.0,
+     "at": 48.011,
+     "took": 0.02,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 29.092,
+    "heard": 0.127,
+    "faults": 48.031,
+    "settle": 16.421,
+    "read": 2.794,
+    "setup": 2.956,
+    "unstitched": 1.918,
+    "reforked": 0,
+    "step": 1.454,
+    "cut": 0.107
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:08:35.345 # +sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.345 # +sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.345 # +sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.589 # +sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:50.575 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:50.575 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:50.799 # -sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:50.799 # -sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:09:00.617 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:08:35.757 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.757 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.811 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:08:35.811 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:35.811 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.815 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:08:35.918 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:36.002 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:36.827 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:37.938 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:37.938 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:37.938 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:51.108 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:07:30.943 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:08:00.977 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:08:35.064 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.064 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:35.810 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:35.811 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:08:36.162 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:08:36.917 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:50.508 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232850.244,
+      1.258,
+      0.147
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232850.669,
+      1.793,
+      0.34
+     ],
+     [
+      1798232851.158,
+      0.49,
+      0.489
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232850.606,
+      1.689,
+      0.334
+     ],
+     [
+      1798232851.101,
+      0.495,
+      0.45
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.111,
+    "r2": 1.454,
+    "r3": 1.4,
+    "c1": 0.803
+   },
+   "silence": 0.028,
+   "lost_after_mend": 2055,
+   "lost_by_server": {
+    "r1": 10774
+   },
+   "acknowledged_since_fork": 18045,
+   "lost_since_fork": 10774
+  },
+  {
+   "schedule": "pause-primary-45s: 3 pause r1; 48 resume r1",
+   "tag": "u003",
+   "verdict": {
+    "attempted": 6680,
+    "acknowledged": 6652,
+    "refused": 0,
+    "unanswered": 28,
+    "lost": [],
+    "recovered": [
+     1213,
+     1214,
+     1215,
+     1216
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.024,
+     "what": "pause r1"
+    },
+    {
+     "due": 48.0,
+     "at": 48.007,
+     "took": 0.074,
+     "what": "resume r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.278,
+    "heard": 0.174,
+    "faults": 48.081,
+    "settle": 15.493,
+    "read": 1.462,
+    "setup": 3.079,
+    "unstitched": 2.282,
+    "reforked": 0,
+    "step": 1.424,
+    "cut": 0.107
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:08:21.359 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:21.368 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:08:21.389 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:08:21.390 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:08:06.411 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.411 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.467 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:08:06.467 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:06.467 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.472 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:08:06.534 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.612 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:07.492 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:08.627 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:08.628 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:08.628 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:21.242 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:08:06.158 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.158 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:08:06.449 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:08:06.451 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:08:07.315 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:08:07.543 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:21.239 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:08:31.233 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232850.441,
+      1.455,
+      0.277
+     ],
+     [
+      1798232851.085,
+      0.644,
+      0.644
+     ],
+     [
+      1798232901.319,
+      45.218,
+      45.022
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232850.511,
+      1.635,
+      0.263
+     ],
+     [
+      1798232850.894,
+      0.384,
+      0.384
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232850.632,
+      1.715,
+      0.29
+     ],
+     [
+      1798232851.127,
+      0.494,
+      0.494
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.178,
+    "r2": 1.373,
+    "r3": 1.424,
+    "c1": 0.776
+   },
+   "silence": 32.351,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 5424,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "crash-primary: 7 crash r1; 100 restart r1",
+   "tag": "u004",
+   "verdict": {
+    "attempted": 42774,
+    "acknowledged": 37057,
+    "refused": 99,
+    "unanswered": 5618,
+    "lost": [],
+    "recovered": [
+     20333,
+     20338,
+     20340,
+     20347
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.033,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.0,
+     "took": 0.255,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.118,
+    "heard": 0.122,
+    "faults": 100.255,
+    "settle": 16.507,
+    "read": 1.922,
+    "setup": 2.9,
+    "unstitched": 1.811,
+    "reforked": 0,
+    "step": 0.939,
+    "cut": 0.137
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:09:51.169 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.298 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.301 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:09:51.779 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:21.804 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:54.990 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:09:51.198 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.276 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.282 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:09:51.300 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:09:51.754 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:21.777 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:54.876 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:11:04.835 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:51.311 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.367 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:09:51.367 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.367 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.372 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:09:51.428 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.487 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.802 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.557 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.862 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.862 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:22.864 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:55.355 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232951.142,
+      1.346,
+      0.463
+     ],
+     [
+      1798232951.772,
+      0.631,
+      0.631
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232950.967,
+      1.247,
+      0.384
+     ],
+     [
+      1798232951.331,
+      0.364,
+      0.364
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232951.066,
+      1.304,
+      0.365
+     ],
+     [
+      1798232951.521,
+      0.455,
+      0.455
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.883,
+    "r2": 0.863,
+    "r3": 0.939,
+    "c1": 0.918
+   },
+   "silence": 30.703,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16674,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "stall-replicas-3s-crash-primary: 3 pause r2; 3 pause r3; 6 resume r2; 6 resume r3; 7 crash r1; 100 restart r1",
+   "tag": "u005",
+   "verdict": {
+    "attempted": 42597,
+    "acknowledged": 36856,
+    "refused": 120,
+    "unanswered": 5621,
+    "lost": [],
+    "recovered": [
+     20333,
+     20338,
+     20340,
+     20347
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.02,
+     "what": "pause r2"
+    },
+    {
+     "due": 3.0,
+     "at": 3.022,
+     "took": 0.023,
+     "what": "pause r3"
+    },
+    {
+     "due": 6.0,
+     "at": 6.002,
+     "took": 0.058,
+     "what": "resume r2"
+    },
+    {
+     "due": 6.0,
+     "at": 6.059,
+     "took": 0.057,
+     "what": "resume r3"
+    },
+    {
+     "due": 7.0,
+     "at": 7.002,
+     "took": 0.024,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.074,
+     "took": 0.255,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.123,
+    "heard": 0.166,
+    "faults": 100.33,
+    "settle": 15.505,
+    "read": 1.629,
+    "setup": 3.145,
+    "unstitched": 2.14,
+    "reforked": 0,
+    "step": 1.055,
+    "cut": 0.137
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:09:51.097 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.150 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:09:51.150 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.150 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.156 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:09:51.216 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.289 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.775 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.296 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.853 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:52.853 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:22.936 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:55.313 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:09:20.282 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:50.279 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:09:51.339 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.450 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.453 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:09:52.108 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:22.130 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:54.680 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:11:04.684 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:20.343 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:50.414 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:09:51.395 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:09:51.441 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:09:51.444 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:09:51.448 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:09:52.097 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:22.150 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:10:55.422 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232951.013,
+      1.217,
+      0.402
+     ],
+     [
+      1798232951.614,
+      0.601,
+      0.601
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232950.965,
+      1.246,
+      0.338
+     ],
+     [
+      1798232951.283,
+      0.319,
+      0.318
+     ],
+     [
+      1798232960.279,
+      3.278,
+      3.019
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.945,
+      1.183,
+      0.129
+     ],
+     [
+      1798232960.334,
+      3.076,
+      3.046
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.816,
+    "r2": 0.908,
+    "r3": 1.055,
+    "c1": 0.99
+   },
+   "silence": 30.852,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16471,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "control:",
+   "tag": "u006",
+   "verdict": {
+    "attempted": 20954,
+    "acknowledged": 20950,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     20333,
+     20338,
+     20340,
+     20347
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [],
+   "seconds": {
+    "thaw": 0.157,
+    "heard": 0.185,
+    "faults": 0.116,
+    "settle": 2.043,
+    "read": 1.893,
+    "setup": 2.675,
+    "unstitched": 1.754,
+    "reforked": 0,
+    "step": 0.936,
+    "cut": 0.137
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": []
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232950.864,
+      1.069,
+      0.373
+     ],
+     [
+      1798232951.268,
+      0.404,
+      0.386
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232951.068,
+      1.349,
+      0.455
+     ],
+     [
+      1798232951.546,
+      0.477,
+      0.477
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232951.023,
+      1.262,
+      0.408
+     ],
+     [
+      1798232951.46,
+      0.437,
+      0.437
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.713,
+    "r2": 0.895,
+    "r3": 0.854,
+    "c1": 0.936
+   },
+   "silence": 0.023,
+   "lost_after_mend": null,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 469,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-20s: 3 cut r1|r2,r3; 23 heal",
+   "tag": "u007",
+   "verdict": {
+    "attempted": 25240,
+    "acknowledged": 25236,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     20333,
+     20338,
+     20340,
+     20347
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.032,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 23.0,
+     "at": 23.016,
+     "took": 0.032,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.135,
+    "heard": 0.151,
+    "faults": 23.048,
+    "settle": 2.042,
+    "read": 1.809,
+    "setup": 2.84,
+    "unstitched": 1.881,
+    "reforked": 0,
+    "step": 0.924,
+    "cut": 0.137
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": []
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232950.955,
+      1.16,
+      0.42
+     ],
+     [
+      1798232951.504,
+      0.549,
+      0.548
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232950.941,
+      1.222,
+      0.343
+     ],
+     [
+      1798232951.371,
+      0.43,
+      0.385
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.983,
+      1.221,
+      0.355
+     ],
+     [
+      1798232951.694,
+      0.711,
+      0.711
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.741,
+    "r2": 0.924,
+    "r3": 0.867,
+    "c1": 0.781
+   },
+   "silence": 0.033,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4859,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-45s: 3 cut r1|r2,r3; 48 heal",
+   "tag": "u008",
+   "verdict": {
+    "attempted": 56047,
+    "acknowledged": 56040,
+    "refused": 0,
+    "unanswered": 7,
+    "lost": [
+     44354,
+     44357,
+     44358,
+     44360,
+     44361,
+     44362,
+     44364,
+     44365,
+     44366,
+     44368,
+     44369,
+     44370,
+     44372,
+     44373,
+     44374,
+     44376,
+     44377,
+     44378,
+     44379,
+     44380,
+     44381,
+     44382,
+     44383,
+     44384,
+     44385,
+     44386,
+     44387,
+     44388,
+     44389,
+     44390,
+     44391,
+     44392,
+     44393,
+     44394,
+     44395,
+     44396,
+     44397,
+     44398,
+     44399,
+     44400,
+     44401,
+     44402,
+     44403,
+     44404,
+     44405,
+     44406,
+     44407,
+     44408,
+     44409,
+     44410
+    ],
+    "recovered": [
+     43694,
+     43697,
+     43708,
+     43719
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": [
+     1798233080.9379,
+     1798233136.3776
+    ],
+    "unreadable": false,
+    "lost_count": 10731,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": false
+   },
+   "settled": true,
+   "primary_after": "r3",
+   "lost_window": [
+    3.006,
+    58.445
+   ],
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.0,
+     "took": 0.087,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 48.0,
+     "at": 48.013,
+     "took": 0.029,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.157,
+    "heard": 0.247,
+    "faults": 48.042,
+    "settle": 15.456,
+    "read": 3.336,
+    "setup": 2.923,
+    "unstitched": 1.783,
+    "reforked": 0,
+    "step": 1.451,
+    "cut": 0.12
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:11:51.416 # +sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.416 # +sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.483 # +sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.483 # +sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:06.245 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:12:06.245 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:12:06.941 # -sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:12:06.941 # -sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:12:16.307 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:11:50.892 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.045 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.985 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:51.989 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:52.156 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:11:53.058 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:12:06.328 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:51.956 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.956 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:52.058 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:11:52.058 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:52.058 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:52.062 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:52.139 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:52.198 # +selected-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:53.071 # +promoted-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:54.200 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:54.200 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:12:07.367 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233074.515,
+      0.929,
+      0.051
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233074.525,
+      1.128,
+      0.268
+     ],
+     [
+      1798233075.288,
+      0.763,
+      0.762
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233074.478,
+      1.33,
+      0.16
+     ],
+     [
+      1798233075.163,
+      0.684,
+      0.679
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.878,
+    "r2": 0.861,
+    "r3": 1.175,
+    "c1": 1.451
+   },
+   "silence": 0.045,
+   "lost_after_mend": 2009,
+   "lost_by_server": {
+    "r1": 10731
+   },
+   "acknowledged_since_fork": 12321,
+   "lost_since_fork": 10731
+  },
+  {
+   "schedule": "pause-primary-45s: 3 pause r1; 48 resume r1",
+   "tag": "u009",
+   "verdict": {
+    "attempted": 48719,
+    "acknowledged": 48703,
+    "refused": 0,
+    "unanswered": 16,
+    "lost": [],
+    "recovered": [
+     43694,
+     43697,
+     43708,
+     43719
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.022,
+     "what": "pause r1"
+    },
+    {
+     "due": 48.0,
+     "at": 48.0,
+     "took": 0.094,
+     "what": "resume r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.19,
+    "heard": 0.234,
+    "faults": 48.094,
+    "settle": 14.409,
+    "read": 2.097,
+    "setup": 2.866,
+    "unstitched": 1.573,
+    "reforked": 0,
+    "step": 1.387,
+    "cut": 0.12
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:12:06.075 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:12:06.082 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:12:06.101 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:11:51.054 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.146 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.926 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:51.929 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:52.185 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:11:52.998 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:05.910 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:15.887 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:51.723 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.824 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.925 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:11:51.925 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:51.925 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:51.929 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:52.008 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:52.067 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:52.941 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:54.067 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:54.067 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:05.906 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233074.511,
+      1.141,
+      0.066
+     ],
+     [
+      1798233126.049,
+      45.064,
+      45.047
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233074.855,
+      1.458,
+      0.46
+     ],
+     [
+      1798233075.512,
+      0.657,
+      0.601
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233074.806,
+      1.658,
+      0.36
+     ],
+     [
+      1798233075.217,
+      0.41,
+      0.41
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.075,
+    "r2": 1.054,
+    "r3": 1.298,
+    "c1": 1.387
+   },
+   "silence": 35.698,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4964,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "crash-primary: 7 crash r1; 100 restart r1",
+   "tag": "u010",
+   "verdict": {
+    "attempted": 71589,
+    "acknowledged": 65883,
+    "refused": 108,
+    "unanswered": 5598,
+    "lost": [],
+    "recovered": [
+     43694,
+     43697,
+     43708,
+     43719
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 7.0,
+     "at": 7.007,
+     "took": 0.035,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.01,
+     "took": 0.181,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 28.928,
+    "heard": 0.052,
+    "faults": 100.19,
+    "settle": 16.434,
+    "read": 2.231,
+    "setup": 2.851,
+    "unstitched": 1.712,
+    "reforked": 0,
+    "step": 1.426,
+    "cut": 0.12
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:12:23.041 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.154 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:12:23.159 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:12:23.763 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:53.788 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:13:27.133 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:12:23.317 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.337 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:12:23.339 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:12:23.402 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:12:23.948 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:53.986 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:13:27.277 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:13:37.250 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:15.210 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:11:45.286 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:12:23.166 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.257 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:12:23.257 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:12:23.257 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.261 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:12:23.352 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.436 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:23.807 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:24.398 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:24.935 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:12:24.935 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:54.968 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:13:27.281 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233074.688,
+      1.319,
+      0.421
+     ],
+     [
+      1798233075.058,
+      0.37,
+      0.365
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233074.493,
+      1.096,
+      0.108
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233074.903,
+      1.754,
+      0.329
+     ],
+     [
+      1798233075.313,
+      0.411,
+      0.41
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.902,
+    "r2": 0.988,
+    "r3": 1.426,
+    "c1": 1.374
+   },
+   "silence": 30.79,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 22170,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "stall-replicas-3s-crash-primary: 3 pause r2; 3 pause r3; 6 resume r2; 6 resume r3; 7 crash r1; 100 restart r1",
+   "tag": "u011",
+   "verdict": {
+    "attempted": 66141,
+    "acknowledged": 60378,
+    "refused": 120,
+    "unanswered": 5643,
+    "lost": [],
+    "recovered": [
+     43694,
+     43697,
+     43708,
+     43719
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.018,
+     "what": "pause r2"
+    },
+    {
+     "due": 3.0,
+     "at": 3.019,
+     "took": 0.024,
+     "what": "pause r3"
+    },
+    {
+     "due": 6.0,
+     "at": 6.001,
+     "took": 0.05,
+     "what": "resume r2"
+    },
+    {
+     "due": 6.0,
+     "at": 6.051,
+     "took": 0.058,
+     "what": "resume r3"
+    },
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.034,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.032,
+     "took": 0.194,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.267,
+    "heard": 0.326,
+    "faults": 100.227,
+    "settle": 16.515,
+    "read": 2.2,
+    "setup": 2.869,
+    "unstitched": 1.59,
+    "reforked": 0,
+    "step": 1.341,
+    "cut": 0.12
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:11:54.948 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:54.978 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:54.985 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:55.049 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:11:55.655 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:25.704 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:59.063 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:11:24.013 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:11:54.096 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:55.030 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:55.152 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:55.155 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:55.830 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:25.885 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:59.247 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:24.051 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:11:54.054 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:11:55.050 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:55.127 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:11:55.127 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:11:55.127 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:55.133 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:11:55.201 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:55.302 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:55.735 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:56.006 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:11:56.006 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:26.079 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:12:58.424 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:13:08.395 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233074.545,
+      1.175,
+      0.229
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233075.109,
+      1.712,
+      0.419
+     ],
+     [
+      1798233075.624,
+      0.515,
+      0.48
+     ],
+     [
+      1798233083.989,
+      3.176,
+      3.041
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233074.481,
+      1.333,
+      0.17
+     ],
+     [
+      1798233075.174,
+      0.693,
+      0.693
+     ],
+     [
+      1798233084.038,
+      3.155,
+      3.053
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.946,
+    "r2": 1.328,
+    "r3": 1.162,
+    "c1": 1.341
+   },
+   "silence": 30.855,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16652,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "control:",
+   "tag": "u012",
+   "verdict": {
+    "attempted": 73296,
+    "acknowledged": 73295,
+    "refused": 0,
+    "unanswered": 1,
+    "lost": [],
+    "recovered": [
+     72743
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 1,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [],
+   "seconds": {
+    "thaw": 0.18,
+    "heard": 0.248,
+    "faults": 0.319,
+    "settle": 2.039,
+    "read": 2.363,
+    "setup": 2.978,
+    "unstitched": 1.969,
+    "reforked": 0,
+    "step": 1.374,
+    "cut": 0.152
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233226.72,
+      0.869,
+      0.09
+     ],
+     [
+      1798233227.351,
+      0.631,
+      0.631
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233226.839,
+      1.396,
+      0.382
+     ],
+     [
+      1798233227.363,
+      0.524,
+      0.524
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233226.914,
+      1.464,
+      0.4
+     ],
+     [
+      1798233227.453,
+      0.539,
+      0.539
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.78,
+    "r2": 1.014,
+    "r3": 1.065,
+    "c1": 1.374
+   },
+   "silence": 0.025,
+   "lost_after_mend": null,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 498,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-20s: 3 cut r1|r2,r3; 23 heal",
+   "tag": "u013",
+   "verdict": {
+    "attempted": 77682,
+    "acknowledged": 77680,
+    "refused": 0,
+    "unanswered": 2,
+    "lost": [],
+    "recovered": [
+     72722,
+     72743
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 2,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.051,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 23.0,
+     "at": 23.011,
+     "took": 0.033,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.184,
+    "heard": 0.259,
+    "faults": 23.044,
+    "settle": 2.029,
+    "read": 2.046,
+    "setup": 3.106,
+    "unstitched": 1.973,
+    "reforked": 0,
+    "step": 1.467,
+    "cut": 0.152
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233225.804,
+      0.286,
+      0.417
+     ],
+     [
+      1798233227.466,
+      1.662,
+      0.66
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233226.725,
+      1.282,
+      0.282
+     ],
+     [
+      1798233227.275,
+      0.55,
+      0.549
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233226.893,
+      1.444,
+      0.443
+     ],
+     [
+      1798233227.494,
+      0.6,
+      0.6
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.871,
+    "r2": 0.999,
+    "r3": 1.001,
+    "c1": 1.467
+   },
+   "silence": 0.024,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4881,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-45s: 3 cut r1|r2,r3; 48 heal",
+   "tag": "u014",
+   "verdict": {
+    "attempted": 85520,
+    "acknowledged": 85518,
+    "refused": 0,
+    "unanswered": 2,
+    "lost": [
+     73451,
+     73455,
+     73459,
+     73463,
+     73467,
+     73471,
+     73475,
+     73479,
+     73483,
+     73487,
+     73490,
+     73491,
+     73494,
+     73495,
+     73498,
+     73499,
+     73502,
+     73503,
+     73506,
+     73507,
+     73510,
+     73511,
+     73514,
+     73515,
+     73517,
+     73518,
+     73519,
+     73521,
+     73522,
+     73523,
+     73525,
+     73526,
+     73527,
+     73529,
+     73530,
+     73531,
+     73533,
+     73534,
+     73535,
+     73536,
+     73537,
+     73538,
+     73539,
+     73540,
+     73541,
+     73542,
+     73543,
+     73544,
+     73545,
+     73546
+    ],
+    "recovered": [
+     72743
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": [
+     1798233234.2528,
+     1798233290.5379
+    ],
+    "unreadable": false,
+    "lost_count": 10895,
+    "recovered_count": 1,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": false
+   },
+   "settled": true,
+   "primary_after": "r3",
+   "lost_window": [
+    3.275,
+    59.56
+   ],
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.404,
+     "took": 0.032,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 48.0,
+     "at": 48.002,
+     "took": 0.023,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.116,
+    "heard": 0.147,
+    "faults": 48.024,
+    "settle": 17.561,
+    "read": 2.93,
+    "setup": 3.921,
+    "unstitched": 2.767,
+    "reforked": 0,
+    "step": 1.443,
+    "cut": 0.152
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:14:24.196 # +sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.197 # +sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.197 # +sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.955 # +sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:39.599 # -sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:39.599 # -sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:39.599 # -sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:40.331 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:40.331 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:14:50.361 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:14:25.053 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.053 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.211 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:25.215 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:14:26.112 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:14:26.300 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:14:40.502 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:14:25.101 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.102 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.158 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:14:25.158 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:25.158 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.162 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:14:25.247 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.300 # +selected-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:26.183 # +promoted-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:27.313 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:27.313 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:27.313 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:14:40.462 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233226.985,
+      1.468,
+      0.514
+     ],
+     [
+      1798233227.673,
+      0.687,
+      0.6
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233226.829,
+      1.385,
+      0.367
+     ],
+     [
+      1798233227.408,
+      0.579,
+      0.579
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233226.946,
+      1.496,
+      0.514
+     ],
+     [
+      1798233227.386,
+      0.44,
+      0.44
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.041,
+    "r2": 1.018,
+    "r3": 0.982,
+    "c1": 1.443
+   },
+   "silence": 0.033,
+   "lost_after_mend": 2234,
+   "lost_by_server": {
+    "r1": 10895
+   },
+   "acknowledged_since_fork": 12713,
+   "lost_since_fork": 10895
+  },
+  {
+   "schedule": "pause-primary-45s: 3 pause r1; 48 resume r1",
+   "tag": "u015",
+   "verdict": {
+    "attempted": 78067,
+    "acknowledged": 78050,
+    "refused": 0,
+    "unanswered": 17,
+    "lost": [],
+    "recovered": [
+     72743
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 1,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.021,
+     "what": "pause r1"
+    },
+    {
+     "due": 48.0,
+     "at": 48.022,
+     "took": 0.085,
+     "what": "resume r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.149,
+    "heard": 0.153,
+    "faults": 48.107,
+    "settle": 16.415,
+    "read": 3.068,
+    "setup": 3.06,
+    "unstitched": 1.924,
+    "reforked": 0,
+    "step": 1.073,
+    "cut": 0.152
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:14:38.557 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:38.568 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:14:38.575 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:14:24.392 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.392 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.469 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:14:24.469 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:24.469 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.475 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:14:24.529 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.602 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.045 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.577 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.577 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:25.577 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:14:38.413 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:14:24.107 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.192 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:14:24.479 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:14:24.482 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:14:25.091 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:14:38.437 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:14:48.438 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233226.724,
+      1.207,
+      0.275
+     ],
+     [
+      1798233227.031,
+      0.307,
+      0.302
+     ],
+     [
+      1798233278.516,
+      45.253,
+      45.054
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.705,
+      0.261,
+      0.261
+     ],
+     [
+      1798233227.36,
+      1.655,
+      0.639
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233226.9,
+      1.45,
+      0.483
+     ],
+     [
+      1798233227.583,
+      0.683,
+      0.632
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.936,
+    "r2": 1.016,
+    "r3": 1.019,
+    "c1": 1.073
+   },
+   "silence": 35.705,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 5223,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "crash-primary: 7 crash r1; 100 restart r1",
+   "tag": "u016",
+   "verdict": {
+    "attempted": 109238,
+    "acknowledged": 103526,
+    "refused": 76,
+    "unanswered": 5636,
+    "lost": [],
+    "recovered": [
+     86740,
+     86741,
+     86747
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 3,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.026,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.002,
+     "took": 0.076,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.207,
+    "heard": 0.199,
+    "faults": 100.078,
+    "settle": 16.844,
+    "read": 2.206,
+    "setup": 3.562,
+    "unstitched": 2.311,
+    "reforked": 0,
+    "step": 1.315,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:15:41.825 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:41.902 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:41.907 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:15:41.908 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:15:42.296 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:12.299 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.880 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:15:41.865 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:41.937 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:15:41.937 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:41.937 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:41.943 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:15:41.999 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.076 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.284 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:43.104 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:43.426 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:43.426 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:13.469 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.895 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:15:42.039 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.149 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:42.154 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:15:42.545 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:12.617 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.859 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:55.813 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233301.594,
+      1.664,
+      0.641
+     ],
+     [
+      1798233302.132,
+      0.538,
+      0.538
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233301.456,
+      1.484,
+      0.439
+     ],
+     [
+      1798233301.971,
+      0.514,
+      0.491
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233301.391,
+      1.468,
+      0.153
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.023,
+    "r2": 1.069,
+    "r3": 1.315,
+    "c1": 1.032
+   },
+   "silence": 30.587,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16723,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "stall-replicas-3s-crash-primary: 3 pause r2; 3 pause r3; 6 resume r2; 6 resume r3; 7 crash r1; 100 restart r1",
+   "tag": "u017",
+   "verdict": {
+    "attempted": 108936,
+    "acknowledged": 103128,
+    "refused": 172,
+    "unanswered": 5636,
+    "lost": [],
+    "recovered": [
+     86718,
+     86740,
+     86741,
+     86747
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.002,
+     "took": 0.021,
+     "what": "pause r2"
+    },
+    {
+     "due": 3.0,
+     "at": 3.023,
+     "took": 0.027,
+     "what": "pause r3"
+    },
+    {
+     "due": 6.0,
+     "at": 6.003,
+     "took": 0.049,
+     "what": "resume r2"
+    },
+    {
+     "due": 6.0,
+     "at": 6.052,
+     "took": 0.093,
+     "what": "resume r3"
+    },
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.021,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.073,
+     "took": 0.128,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.134,
+    "heard": 0.222,
+    "faults": 100.2,
+    "settle": 15.44,
+    "read": 2.135,
+    "setup": 3.411,
+    "unstitched": 2.217,
+    "reforked": 0,
+    "step": 1.225,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:15:41.629 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:41.722 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:41.726 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:15:42.638 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:12.672 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.114 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:15:11.019 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:15:41.051 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:15:42.132 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.161 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:42.166 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:15:42.199 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:15:43.079 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:13.162 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.692 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:15:11.084 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:15:41.079 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:15:42.097 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.150 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:15:42.150 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:15:42.150 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.154 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:15:42.212 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.268 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:42.981 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:43.264 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:44.051 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:15:44.051 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:14.072 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:45.363 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:16:55.338 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233301.434,
+      1.504,
+      0.677
+     ],
+     [
+      1798233302.019,
+      0.585,
+      0.568
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233301.368,
+      1.395,
+      0.532
+     ],
+     [
+      1798233301.906,
+      0.538,
+      0.538
+     ],
+     [
+      1798233311.007,
+      3.459,
+      3.028
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233301.372,
+      1.449,
+      0.224
+     ],
+     [
+      1798233301.992,
+      0.62,
+      0.62
+     ],
+     [
+      1798233311.066,
+      3.248,
+      3.043
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.843,
+    "r2": 0.864,
+    "r3": 1.225,
+    "c1": 1.134
+   },
+   "silence": 31.101,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16366,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "control:",
+   "tag": "u018",
+   "verdict": {
+    "attempted": 87287,
+    "acknowledged": 87283,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     86718,
+     86740,
+     86741,
+     86747
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [],
+   "seconds": {
+    "thaw": 0.253,
+    "heard": 0.281,
+    "faults": 0.12,
+    "settle": 2.038,
+    "read": 2.501,
+    "setup": 2.905,
+    "unstitched": 1.679,
+    "reforked": 0,
+    "step": 1.284,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233301.543,
+      1.613,
+      0.392
+     ],
+     [
+      1798233302.243,
+      0.7,
+      0.69
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233301.339,
+      1.366,
+      0.512
+     ],
+     [
+      1798233301.839,
+      0.5,
+      0.499
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233301.493,
+      1.571,
+      0.37
+     ],
+     [
+      1798233302.026,
+      0.532,
+      0.532
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.232,
+    "r2": 0.854,
+    "r3": 1.201,
+    "c1": 1.284
+   },
+   "silence": 0.021,
+   "lost_after_mend": null,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 485,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-20s: 3 cut r1|r2,r3; 23 heal",
+   "tag": "u019",
+   "verdict": {
+    "attempted": 91678,
+    "acknowledged": 91675,
+    "refused": 0,
+    "unanswered": 3,
+    "lost": [],
+    "recovered": [
+     86740,
+     86741,
+     86747
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 3,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.045,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 23.0,
+     "at": 23.016,
+     "took": 0.03,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.164,
+    "heard": 0.232,
+    "faults": 23.046,
+    "settle": 2.035,
+    "read": 2.326,
+    "setup": 3.552,
+    "unstitched": 2.409,
+    "reforked": 0,
+    "step": 1.043,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233301.293,
+      1.363,
+      0.403
+     ],
+     [
+      1798233302.094,
+      0.801,
+      0.764
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233301.412,
+      1.439,
+      0.436
+     ],
+     [
+      1798233302.094,
+      0.682,
+      0.643
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233301.589,
+      1.667,
+      0.657
+     ],
+     [
+      1798233302.214,
+      0.625,
+      0.625
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.997,
+    "r2": 1.043,
+    "r3": 1.01,
+    "c1": 1.034
+   },
+   "silence": 0.029,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4892,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-45s: 3 cut r1|r2,r3; 48 heal",
+   "tag": "u020",
+   "verdict": {
+    "attempted": 122955,
+    "acknowledged": 122953,
+    "refused": 0,
+    "unanswered": 2,
+    "lost": [
+     111077,
+     111081,
+     111082,
+     111085,
+     111086,
+     111089,
+     111090,
+     111093,
+     111094,
+     111097,
+     111098,
+     111101,
+     111102,
+     111104,
+     111105,
+     111106,
+     111107,
+     111108,
+     111109,
+     111110,
+     111111,
+     111112,
+     111113,
+     111114,
+     111115,
+     111116,
+     111117,
+     111118,
+     111119,
+     111120,
+     111121,
+     111122,
+     111123,
+     111124,
+     111125,
+     111126,
+     111127,
+     111128,
+     111129,
+     111130,
+     111131,
+     111132,
+     111133,
+     111134,
+     111135,
+     111136,
+     111137,
+     111138,
+     111139,
+     111140
+    ],
+    "recovered": [],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": [
+     1798233431.9574,
+     1798233487.4285
+    ],
+    "unreadable": false,
+    "lost_count": 10711,
+    "recovered_count": 0,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": false
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": [
+    2.979,
+    58.45
+   ],
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.003,
+     "took": 0.045,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 48.0,
+     "at": 48.042,
+     "took": 0.032,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.204,
+    "heard": 0.206,
+    "faults": 48.073,
+    "settle": 16.475,
+    "read": 3.839,
+    "setup": 3.059,
+    "unstitched": 2.182,
+    "reforked": 0,
+    "step": 1.148,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:17:42.031 # +sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.032 # +sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.032 # +sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.259 # +sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:57.244 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:57.244 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:57.348 # -sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:57.349 # -sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:07.320 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:17:42.867 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.944 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.329 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:43.333 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:17:44.081 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:44.438 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:58.201 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:41.773 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.828 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.912 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:42.912 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:42.912 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.917 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:17:42.974 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.037 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.978 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.066 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.066 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.066 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:57.165 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233426.017,
+      1.455,
+      0.425
+     ],
+     [
+      1798233426.511,
+      0.494,
+      0.494
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233425.595,
+      1.034,
+      0.117
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233425.749,
+      1.225,
+      0.58
+     ],
+     [
+      1798233426.093,
+      0.344,
+      0.344
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.031,
+    "r2": 0.923,
+    "r3": 0.645,
+    "c1": 1.148
+   },
+   "silence": 0.058,
+   "lost_after_mend": 1995,
+   "lost_by_server": {
+    "r1": 10711
+   },
+   "acknowledged_since_fork": 12493,
+   "lost_since_fork": 10711
+  },
+  {
+   "schedule": "pause-primary-45s: 3 pause r1; 48 resume r1",
+   "tag": "u021",
+   "verdict": {
+    "attempted": 115838,
+    "acknowledged": 115826,
+    "refused": 0,
+    "unanswered": 12,
+    "lost": [],
+    "recovered": [],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 0,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.019,
+     "what": "pause r1"
+    },
+    {
+     "due": 48.0,
+     "at": 48.002,
+     "took": 0.138,
+     "what": "resume r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.125,
+    "heard": 0.158,
+    "faults": 48.14,
+    "settle": 16.509,
+    "read": 3.984,
+    "setup": 3.442,
+    "unstitched": 2.561,
+    "reforked": 0,
+    "step": 0.989,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:17:57.604 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:57.616 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:17:57.633 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:17:42.108 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.192 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:42.685 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:42.690 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:17:43.281 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:43.783 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:57.177 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:42.870 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.048 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.107 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:43.107 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:43.107 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.111 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:17:43.175 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:43.252 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:44.138 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.203 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.203 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.204 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:17:57.565 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:07.584 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233425.809,
+      1.247,
+      0.632
+     ],
+     [
+      1798233426.253,
+      0.444,
+      0.444
+     ],
+     [
+      1798233477.542,
+      45.596,
+      45.057
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233425.658,
+      1.098,
+      0.671
+     ],
+     [
+      1798233426.32,
+      0.662,
+      0.662
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233425.739,
+      1.214,
+      0.226
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.616,
+    "r2": 0.427,
+    "r3": 0.989,
+    "c1": 0.932
+   },
+   "silence": 35.733,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 5357,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "crash-primary: 7 crash r1; 100 restart r1",
+   "tag": "u022",
+   "verdict": {
+    "attempted": 132857,
+    "acknowledged": 127167,
+    "refused": 61,
+    "unanswered": 5629,
+    "lost": [],
+    "recovered": [],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 0,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 7.0,
+     "at": 7.002,
+     "took": 0.035,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.031,
+     "took": 0.126,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.246,
+    "heard": 0.203,
+    "faults": 100.157,
+    "settle": 16.51,
+    "read": 2.561,
+    "setup": 2.769,
+    "unstitched": 1.579,
+    "reforked": 0,
+    "step": 1.498,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:17:46.288 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.347 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:46.347 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:46.347 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.354 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:46.420 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.498 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.593 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:47.457 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:47.656 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:47.656 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:17.683 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:50.057 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:17:45.805 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:45.923 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:45.928 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:46.247 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:16.256 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:49.824 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:46.140 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.176 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:46.181 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:46.203 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:17:46.503 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:16.509 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:49.752 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:59.724 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233426.25,
+      1.688,
+      0.194
+     ],
+     [
+      1798233426.602,
+      0.353,
+      0.349
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233425.87,
+      1.31,
+      0.585
+     ],
+     [
+      1798233426.227,
+      0.356,
+      0.356
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233426.017,
+      1.493,
+      0.453
+     ],
+     [
+      1798233426.609,
+      0.592,
+      0.485
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.498,
+    "r2": 0.725,
+    "r3": 1.147,
+    "c1": 1.143
+   },
+   "silence": 30.536,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16692,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "stall-replicas-3s-crash-primary: 3 pause r2; 3 pause r3; 6 resume r2; 6 resume r3; 7 crash r1; 100 restart r1",
+   "tag": "u023",
+   "verdict": {
+    "attempted": 132810,
+    "acknowledged": 126972,
+    "refused": 212,
+    "unanswered": 5626,
+    "lost": [],
+    "recovered": [],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 0,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.016,
+     "what": "pause r2"
+    },
+    {
+     "due": 3.0,
+     "at": 3.017,
+     "took": 0.02,
+     "what": "pause r3"
+    },
+    {
+     "due": 6.0,
+     "at": 6.004,
+     "took": 0.07,
+     "what": "resume r2"
+    },
+    {
+     "due": 6.0,
+     "at": 6.073,
+     "took": 0.085,
+     "what": "resume r3"
+    },
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.022,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.0,
+     "took": 0.128,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.126,
+    "heard": 0.163,
+    "faults": 100.128,
+    "settle": 16.5,
+    "read": 2.747,
+    "setup": 3.502,
+    "unstitched": 2.513,
+    "reforked": 0,
+    "step": 1.215,
+    "cut": 0.158
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:17:46.336 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.404 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:17:46.404 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:46.404 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.415 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:46.499 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.601 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:47.526 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:48.587 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:48.646 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:48.646 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:18.723 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:49.968 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:17:15.590 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:17:45.610 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:46.709 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.757 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:46.763 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:46.772 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:17:47.909 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:17.940 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:50.430 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:15.641 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:17:45.713 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:17:46.600 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:17:46.757 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:17:46.762 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:17:47.712 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:17:47.908 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:17.942 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:18:50.176 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:19:00.167 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233424.896,
+      0.334,
+      0.334
+     ],
+     [
+      1798233426.497,
+      1.601,
+      0.535
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233425.986,
+      1.426,
+      0.479
+     ],
+     [
+      1798233426.544,
+      0.558,
+      0.487
+     ],
+     [
+      1798233435.563,
+      3.396,
+      3.024
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233425.933,
+      1.409,
+      0.194
+     ],
+     [
+      1798233435.637,
+      3.232,
+      3.096
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.066,
+    "r2": 1.017,
+    "r3": 1.215,
+    "c1": 0.484
+   },
+   "silence": 31.377,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16501,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "control:",
+   "tag": "u024",
+   "verdict": {
+    "attempted": 134560,
+    "acknowledged": 134556,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     133993,
+     134006,
+     134028,
+     134031
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [],
+   "seconds": {
+    "thaw": 0.19,
+    "heard": 0.366,
+    "faults": 0.106,
+    "settle": 2.047,
+    "read": 2.853,
+    "setup": 3.357,
+    "unstitched": 2.167,
+    "reforked": 0,
+    "step": 1.154,
+    "cut": 0.134
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233550.727,
+      1.356,
+      0.335
+     ],
+     [
+      1798233551.354,
+      0.626,
+      0.626
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233550.741,
+      1.357,
+      0.432
+     ],
+     [
+      1798233551.39,
+      0.649,
+      0.649
+     ],
+     [
+      1798233552.019,
+      0.572,
+      0.572
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233550.819,
+      1.457,
+      0.303
+     ],
+     [
+      1798233551.361,
+      0.542,
+      0.541
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 1.021,
+    "r2": 0.924,
+    "r3": 1.154,
+    "c1": 1.135
+   },
+   "silence": 0.019,
+   "lost_after_mend": null,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 467,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-20s: 3 cut r1|r2,r3; 23 heal",
+   "tag": "u025",
+   "verdict": {
+    "attempted": 138913,
+    "acknowledged": 138909,
+    "refused": 0,
+    "unanswered": 4,
+    "lost": [],
+    "recovered": [
+     133993,
+     134006,
+     134028,
+     134031
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r1",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.079,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 23.0,
+     "at": 23.018,
+     "took": 0.028,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.196,
+    "heard": 0.174,
+    "faults": 23.047,
+    "settle": 2.084,
+    "read": 2.547,
+    "setup": 3.342,
+    "unstitched": 2.367,
+    "reforked": 0,
+    "step": 1.26,
+    "cut": 0.134
+   },
+   "error": null,
+   "said": {
+    "r1": [],
+    "r2": [],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233550.503,
+      1.132,
+      0.392
+     ],
+     [
+      1798233551.279,
+      0.776,
+      0.776
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233550.67,
+      1.286,
+      0.337
+     ],
+     [
+      1798233551.252,
+      0.582,
+      0.581
+     ],
+     [
+      1798233552.02,
+      0.522,
+      0.522
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233550.909,
+      1.547,
+      0.287
+     ],
+     [
+      1798233551.504,
+      0.595,
+      0.595
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.74,
+    "r2": 0.949,
+    "r3": 1.26,
+    "c1": 1.056
+   },
+   "silence": 0.036,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 4849,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "isolate-primary-45s: 3 cut r1|r2,r3; 48 heal",
+   "tag": "u026",
+   "verdict": {
+    "attempted": 146770,
+    "acknowledged": 146765,
+    "refused": 0,
+    "unanswered": 5,
+    "lost": [
+     134737,
+     134741,
+     134745,
+     134749,
+     134753,
+     134754,
+     134757,
+     134758,
+     134761,
+     134762,
+     134765,
+     134766,
+     134769,
+     134770,
+     134772,
+     134773,
+     134774,
+     134775,
+     134776,
+     134777,
+     134778,
+     134779,
+     134780,
+     134781,
+     134782,
+     134783,
+     134784,
+     134785,
+     134786,
+     134787,
+     134788,
+     134789,
+     134790,
+     134791,
+     134792,
+     134793,
+     134794,
+     134795,
+     134796,
+     134797,
+     134798,
+     134799,
+     134800,
+     134801,
+     134802,
+     134803,
+     134804,
+     134805,
+     134806,
+     134807
+    ],
+    "recovered": [
+     133993,
+     134006,
+     134028,
+     134031
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": [
+     1798233557.8395,
+     1798233613.753
+    ],
+    "unreadable": false,
+    "lost_count": 10817,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": false
+   },
+   "settled": true,
+   "primary_after": "r3",
+   "lost_window": [
+    3.003,
+    58.916
+   ],
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.001,
+     "took": 0.041,
+     "what": "cut r1|r2,r3"
+    },
+    {
+     "due": 48.0,
+     "at": 48.001,
+     "took": 0.029,
+     "what": "heal"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.254,
+    "heard": 0.336,
+    "faults": 48.031,
+    "settle": 17.163,
+    "read": 3.858,
+    "setup": 3.345,
+    "unstitched": 2.162,
+    "reforked": 0,
+    "step": 1.11,
+    "cut": 0.134
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:19:48.111 # +sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.334 # +sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.334 # +sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.456 # +sdown slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:20:03.443 # -sdown slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:20:03.746 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:20:03.746 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:20:03.756 # -sdown sentinel c2f24232f843816ce6ad9b35911710998824f810 10.99.0.3 26379 @ mymaster 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:20:03.832 # -sdown sentinel cb019be969074eb6e1239e8e52cf3135bb181d31 10.99.0.2 26379 @ mymaster 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:20:13.765 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:19:48.200 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.327 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.804 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:19:48.807 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:19:49.317 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:19:49.910 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:20:03.714 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:19:48.932 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.933 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.996 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:19:48.996 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:19:48.996 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:49.000 # +vote-for-leader c2f24232f843816ce6ad9b35911710998824f810 1",
+     "23:X 25 Dec 2026 21:19:49.092 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:49.145 # +selected-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:50.050 # +promoted-slave slave 10.99.0.3:6379 10.99.0.3 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:51.151 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:51.151 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:51.151 # +switch-master mymaster 10.99.0.1 6379 10.99.0.3 6379",
+     "23:X 25 Dec 2026 21:20:04.261 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.3 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233550.703,
+      1.332,
+      0.334
+     ],
+     [
+      1798233551.475,
+      0.771,
+      0.771
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233549.702,
+      0.317,
+      0.318
+     ],
+     [
+      1798233550.93,
+      1.228,
+      0.347
+     ],
+     [
+      1798233551.571,
+      0.408,
+      0.408
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233550.808,
+      1.446,
+      0.373
+     ],
+     [
+      1798233551.328,
+      0.519,
+      0.483
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.998,
+    "r2": 0.881,
+    "r3": 1.11,
+    "c1": 1.048
+   },
+   "silence": 0.035,
+   "lost_after_mend": 2105,
+   "lost_by_server": {
+    "r1": 10817
+   },
+   "acknowledged_since_fork": 12642,
+   "lost_since_fork": 10817
+  },
+  {
+   "schedule": "pause-primary-45s: 3 pause r1; 48 resume r1",
+   "tag": "u027",
+   "verdict": {
+    "attempted": 139450,
+    "acknowledged": 139439,
+    "refused": 0,
+    "unanswered": 11,
+    "lost": [],
+    "recovered": [
+     133993,
+     134006,
+     134028,
+     134031
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.0,
+     "took": 0.029,
+     "what": "pause r1"
+    },
+    {
+     "due": 48.0,
+     "at": 48.017,
+     "took": 0.078,
+     "what": "resume r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.175,
+    "heard": 0.291,
+    "faults": 48.095,
+    "settle": 15.466,
+    "read": 2.612,
+    "setup": 3.477,
+    "unstitched": 2.396,
+    "reforked": 0,
+    "step": 1.084,
+    "cut": 0.134
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:20:02.919 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:20:02.922 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:20:02.938 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:20:02.939 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:19:48.438 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.438 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.494 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:19:48.494 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:19:48.494 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.499 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:19:48.570 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.661 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:49.520 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:50.606 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:50.606 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:50.606 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:20:02.920 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:20:12.912 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:19:47.910 # +sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:47.982 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:19:48.334 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:19:48.338 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:19:49.082 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:19:49.400 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:20:02.786 # -sdown sentinel 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 10.99.0.1 26379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233550.745,
+      1.373,
+      0.452
+     ],
+     [
+      1798233551.098,
+      0.353,
+      0.353
+     ],
+     [
+      1798233602.88,
+      45.309,
+      45.055
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233550.501,
+      1.116,
+      0.141
+     ],
+     [
+      1798233551.211,
+      0.71,
+      0.71
+     ],
+     [
+      1798233552.041,
+      0.6,
+      0.6
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233550.676,
+      1.314,
+      0.369
+     ],
+     [
+      1798233551.329,
+      0.653,
+      0.652
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.921,
+    "r2": 0.976,
+    "r3": 0.945,
+    "c1": 1.084
+   },
+   "silence": 33.403,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 5379,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "crash-primary: 7 crash r1; 100 restart r1",
+   "tag": "u028",
+   "verdict": {
+    "attempted": 170543,
+    "acknowledged": 164651,
+    "refused": 233,
+    "unanswered": 5659,
+    "lost": [],
+    "recovered": [
+     148189,
+     148190,
+     148207,
+     148220
+    ],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 4,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 7.0,
+     "at": 7.002,
+     "took": 0.038,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.001,
+     "took": 0.073,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.117,
+    "heard": 0.11,
+    "faults": 100.074,
+    "settle": 16.462,
+    "read": 3.914,
+    "setup": 1.759,
+    "unstitched": 1.037,
+    "reforked": 0,
+    "step": 0.707,
+    "cut": 0.798
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:21:05.151 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.236 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:21:05.236 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:05.236 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.241 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:21:05.304 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.395 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:06.432 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:07.417 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:07.509 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:07.509 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:37.559 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:08.567 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:18.493 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:21:05.117 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.246 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:05.251 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:21:06.281 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:21:06.484 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:36.525 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:08.700 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:21:05.127 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.201 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:05.209 # +vote-for-leader 2d474effbe3ebd8d128c1bbaa123b681ed7bb7ad 1",
+     "23:X 25 Dec 2026 21:21:05.211 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:21:06.441 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:36.524 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:08.860 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233549.62,
+      0.249,
+      0.263
+     ],
+     [
+      1798233549.91,
+      0.29,
+      0.29
+     ],
+     [
+      1798233626.325,
+      0.906,
+      0.22
+     ],
+     [
+      1798233626.701,
+      0.377,
+      0.355
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233626.289,
+      0.9,
+      0.216
+     ],
+     [
+      1798233626.565,
+      0.276,
+      0.276
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233626.354,
+      0.89,
+      0.254
+     ],
+     [
+      1798233626.663,
+      0.309,
+      0.309
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.707,
+    "r2": 0.684,
+    "r3": 0.636,
+    "c1": 0.589
+   },
+   "silence": 31.449,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16440,
+   "lost_since_fork": 0
+  },
+  {
+   "schedule": "stall-replicas-3s-crash-primary: 3 pause r2; 3 pause r3; 6 resume r2; 6 resume r3; 7 crash r1; 100 restart r1",
+   "tag": "u029",
+   "verdict": {
+    "attempted": 170607,
+    "acknowledged": 164857,
+    "refused": 100,
+    "unanswered": 5650,
+    "lost": [],
+    "recovered": [],
+    "surfaced": [],
+    "phantom": [],
+    "lost_window": null,
+    "unreadable": false,
+    "lost_count": 0,
+    "recovered_count": 0,
+    "surfaced_count": 0,
+    "phantom_count": 0,
+    "passed": true
+   },
+   "settled": true,
+   "primary_after": "r2",
+   "lost_window": null,
+   "events": [
+    {
+     "due": 3.0,
+     "at": 3.003,
+     "took": 0.019,
+     "what": "pause r2"
+    },
+    {
+     "due": 3.0,
+     "at": 3.022,
+     "took": 0.012,
+     "what": "pause r3"
+    },
+    {
+     "due": 6.0,
+     "at": 6.003,
+     "took": 0.04,
+     "what": "resume r2"
+    },
+    {
+     "due": 6.0,
+     "at": 6.043,
+     "took": 0.051,
+     "what": "resume r3"
+    },
+    {
+     "due": 7.0,
+     "at": 7.001,
+     "took": 0.031,
+     "what": "crash r1"
+    },
+    {
+     "due": 100.0,
+     "at": 100.093,
+     "took": 0.153,
+     "what": "restart r1"
+    }
+   ],
+   "seconds": {
+    "thaw": 0.116,
+    "heard": 0.153,
+    "faults": 100.246,
+    "settle": 16.48,
+    "read": 4.298,
+    "setup": 1.583,
+    "unstitched": 0.903,
+    "reforked": 0,
+    "step": 0.795,
+    "cut": 0.798
+   },
+   "error": null,
+   "said": {
+    "r1": [
+     "23:X 25 Dec 2026 21:21:04.787 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:04.867 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:04.869 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:21:04.878 # +odown master mymaster 10.99.0.1 6379 #quorum 3/2",
+     "23:X 25 Dec 2026 21:21:05.383 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:35.431 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:08.492 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:18.423 * +convert-to-slave slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r2": [
+     "23:X 25 Dec 2026 21:20:33.986 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:21:04.077 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:21:05.098 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.171 # +odown master mymaster 10.99.0.1 6379 #quorum 2/2",
+     "23:X 25 Dec 2026 21:21:05.171 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:05.171 # +try-failover master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.176 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:21:05.277 # +elected-leader master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.349 # +selected-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.647 # +promoted-slave slave 10.99.0.2:6379 10.99.0.2 6379 @ mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:06.288 # -odown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:06.648 # +failover-end master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:06.648 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:36.676 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:08.913 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ],
+    "r3": [
+     "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:20:34.035 # +tilt #tilt mode entered",
+     "23:X 25 Dec 2026 21:21:04.030 # -tilt #tilt mode exited",
+     "23:X 25 Dec 2026 21:21:05.088 # +sdown master mymaster 10.99.0.1 6379",
+     "23:X 25 Dec 2026 21:21:05.177 # +new-epoch 1",
+     "23:X 25 Dec 2026 21:21:05.182 # +vote-for-leader cb019be969074eb6e1239e8e52cf3135bb181d31 1",
+     "23:X 25 Dec 2026 21:21:05.695 # +switch-master mymaster 10.99.0.1 6379 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:21:35.745 # +sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379",
+     "23:X 25 Dec 2026 21:22:09.132 # -sdown slave 10.99.0.1:6379 10.99.0.1 6379 @ mymaster 10.99.0.2 6379"
+    ]
+   },
+   "stalls": {
+    "r1": [
+     [
+      1798232847.453,
+      0.408,
+      0.345
+     ],
+     [
+      1798232849.248,
+      0.261,
+      0.27
+     ],
+     [
+      1798232949.965,
+      0.016,
+      0.062
+     ],
+     [
+      1798232950.277,
+      0.312,
+      0.312
+     ],
+     [
+      1798233073.533,
+      0.163,
+      0.111
+     ],
+     [
+      1798233073.892,
+      0.359,
+      0.359
+     ],
+     [
+      1798233300.232,
+      0.302,
+      0.295
+     ],
+     [
+      1798233549.62,
+      0.249,
+      0.263
+     ],
+     [
+      1798233549.91,
+      0.29,
+      0.29
+     ],
+     [
+      1798233626.268,
+      0.849,
+      0.359
+     ]
+    ],
+    "r2": [
+     [
+      1798232847.337,
+      0.274,
+      0.274
+     ],
+     [
+      1798232847.407,
+      0.07,
+      0.114
+     ],
+     [
+      1798232849.134,
+      0.258,
+      0.219
+     ],
+     [
+      1798232949.934,
+      0.215,
+      0.171
+     ],
+     [
+      1798233073.628,
+      0.231,
+      0.288
+     ],
+     [
+      1798233225.681,
+      0.237,
+      0.164
+     ],
+     [
+      1798233225.994,
+      0.313,
+      0.313
+     ],
+     [
+      1798233300.311,
+      0.338,
+      0.349
+     ],
+     [
+      1798233424.882,
+      0.098,
+      0.061
+     ],
+     [
+      1798233626.597,
+      1.208,
+      0.534
+     ],
+     [
+      1798233633.987,
+      3.085,
+      3.004
+     ]
+    ],
+    "r3": [
+     [
+      1798232847.474,
+      0.384,
+      0.414
+     ],
+     [
+      1798232849.149,
+      0.231,
+      0.181
+     ],
+     [
+      1798232950.043,
+      0.281,
+      0.283
+     ],
+     [
+      1798232950.054,
+      0.011,
+      0.239
+     ],
+     [
+      1798233073.577,
+      0.428,
+      0.24
+     ],
+     [
+      1798233626.37,
+      0.905,
+      0.219
+     ],
+     [
+      1798233626.674,
+      0.304,
+      0.304
+     ],
+     [
+      1798233634.024,
+      3.153,
+      3.048
+     ]
+    ]
+   },
+   "steps": {
+    "r1": 0.489,
+    "r2": 0.674,
+    "r3": 0.687,
+    "c1": 0.795
+   },
+   "silence": 30.739,
+   "lost_after_mend": 0,
+   "lost_by_server": {},
+   "acknowledged_since_fork": 16641,
+   "lost_since_fork": 0
+  }
+ ],
+ "cold_trials": [],
+ "base": {
+  "guest": [
+   "redis-py 6.1.0",
+   "Redis server v=7.4.12 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=97c9b7ac751c8f00"
+  ],
+  "base_tilt_waits": [],
+  "base_steps": [
+   {
+    "r1": -0.008,
+    "r2": 0.04,
+    "r3": 0.051,
+    "c1": 0.007
+   },
+   {
+    "r1": -0.053,
+    "r2": 0.044,
+    "r3": -0.23,
+    "c1": 0.019
+   },
+   {
+    "r1": 0.052,
+    "r2": -0.057,
+    "r3": 0.188,
+    "c1": -0.026
+   },
+   {
+    "r1": -0.018,
+    "r2": 0.073,
+    "r3": 0.015,
+    "c1": 0.001
+   },
+   {
+    "r1": 0.015,
+    "r2": -0.005,
+    "r3": 0.01,
+    "c1": 0.035
+   },
+   {
+    "r1": 0.027,
+    "r2": 0.021,
+    "r3": 0.02,
+    "c1": -0.115
+   },
+   {
+    "r1": -0.014,
+    "r2": -0.006,
+    "r3": 0.01,
+    "c1": 0.129
+   },
+   {
+    "r1": -0.004,
+    "r2": -0.033,
+    "r3": 0.026,
+    "c1": -0.004
+   }
+  ],
+  "base_wall_lag": [
+   {
+    "at": 1798232849.114,
+    "still": 0.107,
+    "before": {
+     "r1": -0.089,
+     "r2": 0.008,
+     "r3": -0.014,
+     "c1": -0.052
+    },
+    "after": {
+     "r1": -0.29,
+     "r2": -0.176,
+     "r3": -0.097,
+     "c1": -0.388
+    }
+   },
+   {
+    "at": 1798232949.972,
+    "still": 0.137,
+    "before": {
+     "r1": -0.01,
+     "r2": 0.052,
+     "r3": 0.016,
+     "c1": -0.07
+    },
+    "after": {
+     "r1": -0.258,
+     "r2": -0.122,
+     "r3": -0.093,
+     "c1": -1.034
+    }
+   },
+   {
+    "at": 1798233073.574,
+    "still": 0.12,
+    "before": {
+     "r1": 0.013,
+     "r2": 0.002,
+     "r3": 0.234,
+     "c1": -0.041
+    },
+    "after": null
+   },
+   {
+    "at": 1798233225.719,
+    "still": 0.152,
+    "before": {
+     "r1": -0.014,
+     "r2": 0.059,
+     "r3": 0.037,
+     "c1": -0.027
+    },
+    "after": {
+     "r1": -0.06,
+     "r2": -0.198,
+     "r3": -0.074,
+     "c1": -0.239
+    }
+   },
+   {
+    "at": 1798233300.172,
+    "still": 0.158,
+    "before": {
+     "r1": 0.001,
+     "r2": -0.034,
+     "r3": 0.042,
+     "c1": -0.06
+    },
+    "after": {
+     "r1": -0.401,
+     "r2": -0.093,
+     "r3": -0.101,
+     "c1": -0.33
+    }
+   },
+   {
+    "at": 1798233424.772,
+    "still": 0.158,
+    "before": {
+     "r1": -0.029,
+     "r2": 0.002,
+     "r3": 0.013,
+     "c1": -0.021
+    },
+    "after": {
+     "r1": -0.182,
+     "r2": -0.311,
+     "r3": -0.271,
+     "c1": -0.242
+    }
+   },
+   {
+    "at": 1798233549.531,
+    "still": 0.134,
+    "before": {
+     "r1": -0.041,
+     "r2": -0.04,
+     "r3": 0.013,
+     "c1": 0.052
+    },
+    "after": {
+     "r1": -0.36,
+     "r2": -0.657,
+     "r3": -0.256,
+     "c1": -0.385
+    }
+   },
+   {
+    "at": 1798233625.604,
+    "still": 0.798,
+    "before": {
+     "r1": -0.053,
+     "r2": -0.139,
+     "r3": -0.033,
+     "c1": -0.099
+    },
+    "after": {
+     "r1": -0.172,
+     "r2": -0.16,
+     "r3": -0.054,
+     "c1": -0.728
+    }
+   }
+  ],
+  "base_stalls": {
+   "r1": [
+    [
+     1798232847.453,
+     0.408,
+     0.345
+    ],
+    [
+     1798232849.248,
+     0.261,
+     0.27
+    ],
+    [
+     1798232949.965,
+     0.016,
+     0.062
+    ],
+    [
+     1798232950.277,
+     0.312,
+     0.312
+    ],
+    [
+     1798233073.533,
+     0.163,
+     0.111
+    ],
+    [
+     1798233073.892,
+     0.359,
+     0.359
+    ],
+    [
+     1798233300.232,
+     0.302,
+     0.295
+    ],
+    [
+     1798233549.62,
+     0.249,
+     0.263
+    ],
+    [
+     1798233549.91,
+     0.29,
+     0.29
+    ]
+   ],
+   "r2": [
+    [
+     1798232847.337,
+     0.274,
+     0.274
+    ],
+    [
+     1798232847.407,
+     0.07,
+     0.114
+    ],
+    [
+     1798232849.134,
+     0.258,
+     0.219
+    ],
+    [
+     1798232949.934,
+     0.215,
+     0.171
+    ],
+    [
+     1798233073.628,
+     0.231,
+     0.288
+    ],
+    [
+     1798233225.681,
+     0.237,
+     0.164
+    ],
+    [
+     1798233225.994,
+     0.313,
+     0.313
+    ],
+    [
+     1798233300.311,
+     0.338,
+     0.349
+    ],
+    [
+     1798233424.882,
+     0.098,
+     0.061
+    ],
+    [
+     1798233625.594,
+     0.022,
+     0.054
+    ]
+   ],
+   "r3": [
+    [
+     1798232847.474,
+     0.384,
+     0.414
+    ],
+    [
+     1798232849.149,
+     0.231,
+     0.181
+    ],
+    [
+     1798232950.043,
+     0.281,
+     0.283
+    ],
+    [
+     1798232950.054,
+     0.011,
+     0.239
+    ],
+    [
+     1798233073.577,
+     0.428,
+     0.24
+    ]
+   ]
+  },
+  "base_said": {
+   "r1": [],
+   "r2": [],
+   "r3": [
+    "23:X 25 Dec 2026 21:09:09.997 # +tilt #tilt mode entered",
+    "23:X 25 Dec 2026 21:09:40.024 # -tilt #tilt mode exited"
+   ]
+  }
+ },
+ "removed": {
+  "machines": 4,
+  "points": 0,
+  "disks": 1,
+  "networks": 1,
+  "failed": []
+ },
+ "left_behind": {
+  "machines": [],
+  "points": [],
+  "disks": [],
+  "networks": []
+ }
+}
