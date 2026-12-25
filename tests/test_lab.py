@@ -145,3 +145,13 @@ def test_a_trial_does_not_begin_while_a_sentinel_refuses_to_act():
 def test_the_trial_says_how_long_it_waited_for_the_sentinels():
     _, _, result = trial("control:")
     assert result.seconds["thaw"] == 0.0
+
+
+def test_a_trial_counts_what_was_acknowledged_and_lost_since_its_own_fork():
+    ops = (
+        '{"v": 1, "o": "ok", "s": 90.0, "e": 90.1}\n{"v": 2, "o": "ok", "s": 95.0, "e": 95.1}\n'
+        '{"v": 3, "o": "ok", "s": 101.0, "e": 101.1}\n{"v": 4, "o": "ok", "s": 104.5, "e": 104.6}\n'
+    )
+    _, _, result = trial("control:", ops=ops, members="1\n3\n")
+    assert (result.acknowledged_since_fork, result.lost_since_fork) == (2, 1)
+    assert len(result.verdict.lost) == 2  # one of them from before the fork

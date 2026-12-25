@@ -22,15 +22,22 @@ def _finding(trial: Trial) -> str:
     if verdict.unreadable:
         return "UNSETTLED"
     if verdict.lost:
-        return f"LOST {len(verdict.lost)} of {verdict.acknowledged}"
+        return (
+            f"LOST {len(verdict.lost)} of {verdict.acknowledged}"
+            f" ({trial.lost_since_fork} of {trial.acknowledged_since_fork} since the fork)"
+        )
     if verdict.phantom:
         return f"PHANTOM {len(verdict.phantom)}"
     return f"ok {verdict.acknowledged}"
 
 
+def _seconds(trial: Trial, name: str, places: int = 2) -> str:
+    return f"{trial.seconds[name]:.{places}f}" if name in trial.seconds else ""
+
+
 def one_line(trial: Trial) -> str:
     setup = trial.seconds.get("setup")
-    parts = [f"{trial.tag:5}", f"{_name(trial):28}", f"{_finding(trial):22}"]
+    parts = [f"{trial.tag:5}", f"{_name(trial):28}", f"{_finding(trial):52}"]
     if trial.error:
         parts.append(trial.error[:120])
     else:
@@ -40,27 +47,34 @@ def one_line(trial: Trial) -> str:
             parts.append(f"lost between {trial.lost_window[0]:.1f} s and {trial.lost_window[1]:.1f} s")
         if setup is not None:
             parts.append(f"setup {setup:.2f} s")
+        if "step" in trial.seconds:
+            parts.append(f"clock stepped {trial.seconds['step']:.2f} s")
+        if trial.seconds.get("thaw", 0) >= 1:
+            parts.append(f"waited {trial.seconds['thaw']:.0f} s for TILT")
     return "  ".join(parts)
 
 
 def markdown(trials: Sequence[Trial]) -> str:
     rows = [
-        "| schedule | faults (seconds after the fork) | acknowledged | lost | lost window (s) | no answer "
-        "| primary after | setup (s) |",
-        "|---|---|---:|---:|---|---:|---|---:|",
+        "| schedule | faults (seconds after the fork) | acknowledged since the fork | lost of those "
+        "| lost from before the fork | lost window (s) | primary after | fork (s) | clock step (s) "
+        "| TILT wait (s) |",
+        "|---|---|---:|---:|---:|---|---|---:|---:|---:|",
     ]
     for trial in trials:
         verdict = trial.verdict
         setup = trial.seconds.get("setup")
         setup_text = f"{setup:.2f}" if setup is not None else ""
         if trial.error or verdict is None:
-            rows.append(f"| {_name(trial)} | {_faults(trial)} | | broken: {trial.error} | | | | {setup_text} |")
+            rows.append(f"| {_name(trial)} | {_faults(trial)} | | broken: {trial.error} | | | | {setup_text} | | |")
             continue
-        lost = "unsettled" if verdict.unreadable else f"{len(verdict.lost)} of {verdict.acknowledged}"
+        lost = "unsettled" if verdict.unreadable else str(trial.lost_since_fork)
+        before = "" if verdict.unreadable else str(len(verdict.lost) - trial.lost_since_fork)
         window = f"{trial.lost_window[0]:.1f} to {trial.lost_window[1]:.1f}" if trial.lost_window else ""
+        faults = _faults(trial).replace("|", "\\|")
         rows.append(
-            f"| {_name(trial)} | {_faults(trial)} | {verdict.acknowledged} | {lost} | {window} | {verdict.unanswered}"
-            f" | {trial.primary_after or ''} | {setup_text} |"
+            f"| {_name(trial)} | {faults} | {trial.acknowledged_since_fork} | {lost} | {before} | {window}"
+            f" | {trial.primary_after or ''} | {setup_text} | {_seconds(trial, 'step')} | {_seconds(trial, 'thaw', 1)} |"
         )
     return "\n".join(rows) + "\n"
 

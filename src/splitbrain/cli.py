@@ -100,7 +100,7 @@ def write(out: Path, name: str, text: str) -> None:
 
 
 async def run(args: argparse.Namespace) -> int:
-    target = TARGETS[args.target](variant=args.variant)
+    target = TARGETS[args.target](variant=args.variant, memory_mib=args.memory_mib)
     schedules = [parse(line, target.nodes) for line in args.schedule] if args.schedule else default_suite(target)
     run_id = args.run or time.strftime("%m%d-%H%M%S")
     stages: dict[str, float] = {}
@@ -192,7 +192,7 @@ async def run(args: argparse.Namespace) -> int:
 
 
 async def bench(args: argparse.Namespace) -> int:
-    target = TARGETS[args.target]()
+    target = TARGETS[args.target](memory_mib=args.memory_mib)
     run_id = args.run or time.strftime("b%m%d-%H%M%S")
     stages: dict[str, float] = {}
     out = Path(args.out)
@@ -276,7 +276,7 @@ async def clean(args: argparse.Namespace) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def arguments() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="splitbrain", description=__doc__.split("\n")[0])
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -286,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_argument("--run", help="a name for this run; everything it makes is labelled with it")
         sub.add_argument("--out", default=out, help=f"where the results are written ({out})")
         sub.add_argument("--warm", type=float, default=5.0, help="seconds the client writes before the cut (5)")
+        sub.add_argument("--memory-mib", type=int, default=256, help="memory of each machine in MiB (256)")
 
     r = commands.add_parser("run", help="cut one cluster and run every schedule against a fork of it")
     common(r, "results/latest")
@@ -316,13 +317,17 @@ def main(argv: list[str] | None = None) -> int:
     c = commands.add_parser("clean", help="remove what earlier runs left on the cluster")
     c.add_argument("--run", help="only this run's leftovers (every run's)")
     c.set_defaults(go=clean)
+    return parser
 
+
+def main(argv: list[str] | None = None) -> int:
+    parser = arguments()
     args = parser.parse_args(argv)
     if args.command in ("run", "bench"):
         if getattr(args, "parallel", 1) < 1 or getattr(args, "repeats", 1) < 1:
             parser.error("--parallel and --repeats are at least 1")
         try:
-            TARGETS[args.target](variant=getattr(args, "variant", "default"))
+            TARGETS[args.target](variant=getattr(args, "variant", "default"), memory_mib=args.memory_mib)
             for line in getattr(args, "schedule", None) or []:
                 parse(line, TARGETS[args.target].nodes)
         except ValueError as error:

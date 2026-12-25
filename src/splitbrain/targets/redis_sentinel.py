@@ -38,13 +38,20 @@ class RedisSentinel:
     servers = ("r1", "r2", "r3")
     client = "c1"
     nodes = servers + (client,)
-    memory_mib = 256
 
     def __init__(
-        self, variant: str = "default", down_after_ms: int = 3000, threads: int = 4, gap: float = 0.01
+        self,
+        variant: str = "default",
+        down_after_ms: int = 3000,
+        threads: int = 4,
+        gap: float = 0.02,
+        memory_mib: int = 256,
     ) -> None:
         if variant not in VARIANTS:
             raise ValueError(f"no variant '{variant}' (there are {', '.join(VARIANTS)})")
+        if memory_mib < 64:
+            raise ValueError("a machine needs at least 64 MiB")
+        self.memory_mib = memory_mib
         self.variant = variant
         self.down_after_ms = down_after_ms
         self.threads = threads

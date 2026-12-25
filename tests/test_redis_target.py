@@ -84,3 +84,9 @@ def test_the_workload_is_a_file_put_in_the_client_and_started_against_every_sent
     ((path, body),) = files.items()
     assert path.endswith("setadd.py") and b"sadd" in body
     assert "10.99.0.1,10.99.0.2,10.99.0.3" in t.start_workload(overlay(t))
+
+
+def test_the_machines_can_be_given_less_memory():
+    assert RedisSentinel().memory_mib == 256 and RedisSentinel(memory_mib=128).memory_mib == 128
+    with pytest.raises(ValueError):
+        RedisSentinel(memory_mib=32)

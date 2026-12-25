@@ -12,6 +12,9 @@ on:
       parallel:
         description: Universes alive at once
         default: "4"
+      memory:
+        description: Memory of each machine in MiB
+        default: "256"
 
 permissions:
   contents: read
@@ -35,7 +38,7 @@ jobs:
       - name: Every schedule, repeated, each against a fork of its own
         run: >
           splitbrain run --variant ${{ matrix.variant }} --repeats ${{ inputs.repeats }}
-          --parallel ${{ inputs.parallel }} --cold 3 --out results/${{ matrix.variant }}
+          --parallel ${{ inputs.parallel }} --memory-mib ${{ inputs.memory }} --cold 3 --out results/${{ matrix.variant }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,7 +56,7 @@ jobs:
           python-version: "3.12"
       - run: pip install --quiet -e .
       - name: A fork against a cold build, and what a universe costs
-        run: splitbrain bench --universes 8 --cold 5 --out results/bench
+        run: splitbrain bench --universes 8 --cold 5 --memory-mib ${{ inputs.memory }} --out results/bench
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,6 +4,7 @@ import pytest
 
 from splitbrain.group import Cluster
 from splitbrain.overlay import Overlay
+from splitbrain.platform import Ran
 from splitbrain.report import markdown, one_line, summary
 from splitbrain.schedule import parse
 from splitbrain.suite import default_suite, run_forked
@@ -134,10 +135,39 @@ def test_a_line_and_a_table_say_what_was_lost():
     _, trials = forked(["control:", "p: 1 pause r1; 2 resume r1"], members="1\n")
     assert "LOST 1 of 2" in one_line(trials[0])
     table = markdown(trials)
-    assert "| control | " in table and "| p | " in table and "1 of 2" in table
+    assert "| control | none | 2 | 1 | 0 | 5.0 to 5.1 | r1 |" in table and "| p | " in table
     assert summary(trials) == {"trials": 2, "passed": 0, "lost_writes": 2, "errors": 0, "unsettled": 0}
 
 
 def test_a_clean_trial_reads_as_clean():
     _, trials = forked(["control:"])
     assert "ok" in one_line(trials[0]) and "LOST" not in one_line(trials[0])
+
+
+def test_a_line_tells_losses_from_before_the_fork_apart():
+    _, trials = forked(["control:"], members="2\n")  # value 1, written at 1.0 s on the client's clock, is gone
+    trials[0].lost_since_fork, trials[0].acknowledged_since_fork = 0, 1
+    assert "LOST 1 of 2 (0 of 1 since the fork)" in one_line(trials[0])
+
+
+def test_a_line_says_when_the_sentinels_had_to_be_waited_for():
+    _, trials = forked(["control:"])
+    trials[0].seconds["thaw"] = 29.4
+    assert "waited 29 s for TILT" in one_line(trials[0])
+
+
+def test_each_trial_says_how_far_the_fork_stepped_its_clock():
+    # What a guest did not live through: the time from the cut to its copy running, added to its clock at once.
+    platform, target, base, clock = setup()
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "time.monotonic()" in script:
+            return Ran(code=0, output="1000.0" if machine in base.machines.values() else "1001.75")
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    schedules = [parse("control:", target.nodes)]
+    trials = asyncio.run(run_forked(platform, target, base, schedules, now=clock.now, sleep=clock.sleep))
+    assert trials[0].seconds["step"] == 1.75
+    assert "clock stepped 1.75 s" in one_line(trials[0])

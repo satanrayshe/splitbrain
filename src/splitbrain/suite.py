@@ -7,7 +7,7 @@ import time
 from collections.abc import Callable, Sequence
 
 from .group import Cluster, Cut, cut, destroy, forget, fork
-from .lab import Now, Sleep, Trial, build, run_trial
+from .lab import Now, Sleep, Trial, build, clock_offset, run_trial
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
 from .targets.redis_sentinel import RedisSentinel
@@ -83,7 +83,7 @@ async def run_forked(
     todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for s in schedules for _ in range(repeats))]
     trials: list[Trial] = []
 
-    async def one(schedule: Schedule, tag: str, taken: Cut) -> Trial:
+    async def one(schedule: Schedule, tag: str, taken: Cut, lived: float) -> Trial:
         began = now()
         try:
             universe = await fork(platform, taken, tag)
@@ -92,8 +92,10 @@ async def run_forked(
         else:
             setup = now() - began
             try:
+                step = await clock_offset(platform, universe, target) - lived
                 trial = await run_trial(platform, universe, target, schedule, now=now, sleep=sleep)
                 trial.seconds["setup"] = round(setup, 3)
+                trial.seconds["step"] = round(step, 3)
             except Exception as error:  # noqa: BLE001
                 trial = _broken(schedule, tag, error, setup)
             finally:
@@ -106,6 +108,7 @@ async def run_forked(
         batch = todo[start : start + parallel]
         began = now()
         try:
+            lived = await clock_offset(platform, base, target)
             taken = await cut(platform, base, f"{base.tag}-{start // parallel:03d}")
         except Exception as error:  # noqa: BLE001
             broken = [_broken(schedule, tag, error, now() - began) for schedule, tag in batch]
@@ -116,7 +119,7 @@ async def run_forked(
             continue
         cut_seconds = round(now() - began, 3)
         try:
-            done = await asyncio.gather(*(one(schedule, tag, taken) for schedule, tag in batch))
+            done = await asyncio.gather(*(one(schedule, tag, taken, lived) for schedule, tag in batch))
         finally:
             await forget(platform, taken)
         for trial in done:

@@ -17,6 +17,7 @@ from .targets.redis_sentinel import RedisSentinel, majority, online_replicas, pa
 Now = Callable[[], float]
 Sleep = Callable[[float], Awaitable[None]]
 GUEST_CLOCK = 'python3 -c "import time; print(time.time())"'
+GUEST_OFFSET = 'python3 -c "import time; print(time.time() - time.monotonic())"'
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +47,9 @@ class Trial:
     """How long each stage took: setup (fork or build), faults, settle, read."""
     error: str | None = None
     """Why the trial could not be run to its end; a broken trial says nothing about the target."""
+    acknowledged_since_fork: int = 0
+    lost_since_fork: int = 0
+    """The verdict counts the client's whole history, which the universe inherited; these count its own part."""
 
     def to_json(self) -> dict:
         data = asdict(self)
@@ -139,6 +143,14 @@ async def settle(
         if now() - began >= timeout:
             return Settled(primary=primary, agreed=False, waited=now() - began)
         await sleep(1.0)
+
+
+async def clock_offset(platform: Platform, cluster: Cluster, target: RedisSentinel) -> float:
+    """How far the client's wall clock is ahead of the time it has lived through. virtax puts a guest's wall clock
+    right whenever it lets it run again, so this grows by exactly the time the guest was not running: the
+    difference between a fork's and its original's is the step the fork saw."""
+    asked = await platform.sh(cluster.machines[target.client], GUEST_OFFSET)
+    return float(asked.ok("reading the client's clocks"))
 
 
 async def thaw(
@@ -255,6 +267,7 @@ async def run_trial(
             (await platform.sh(client, target.read_members(settled.primary), timeout=60)).ok("the final read")
         )
     verdict = check(ops, final)
+    own = {op.value for op in ops if op.outcome == "ok" and op.start >= guest_began}
 
     inner = {cluster.overlay.inner(node): node for node in target.servers}
     window = verdict.lost_window
@@ -266,6 +279,8 @@ async def run_trial(
         primary_after=inner.get(settled.primary) if settled.primary else None,
         lost_window=(round(window[0] - guest_began, 3), round(window[1] - guest_began, 3)) if window else None,
         events=events,
+        acknowledged_since_fork=len(own),
+        lost_since_fork=len(own.intersection(verdict.lost)),
         seconds={
             "thaw": round(thawed, 3),
             "faults": round(faults_done - began, 3),

@@ -1,6 +1,6 @@
 import pytest
 
-from splitbrain.cli import main
+from splitbrain.cli import arguments, main
 
 
 def refused(argv, monkeypatch, capsys):
@@ -30,3 +30,11 @@ def test_without_a_cluster_to_talk_to_it_says_which_variable_is_missing(monkeypa
     with pytest.raises(SystemExit):
         main(["run"])
     assert "VIRTAX_API is not set" in capsys.readouterr().err
+
+
+def test_run_takes_the_memory_of_a_machine():
+    assert arguments().parse_args(["run", "--memory-mib", "128"]).memory_mib == 128
+
+
+def test_too_little_memory_is_refused(monkeypatch, capsys):
+    assert "at least 64 MiB" in refused(["run", "--memory-mib", "16"], monkeypatch, capsys)
