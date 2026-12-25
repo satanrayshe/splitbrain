@@ -7,10 +7,10 @@ import time
 from collections.abc import Callable, Sequence
 
 from .group import Cluster, Cut, cut, destroy, forget, fork, keep
-from .lab import Now, Sleep, Trial, build, clock, clock_offsets, run_trial
+from .lab import Now, Sleep, Trial, build, clock, clock_offsets, run_trial, thaw
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
-from .targets.redis_sentinel import RedisSentinel
+from .targets.redis_sentinel import RedisSentinel, parse_stalls
 
 Progress = Callable[[Trial], None]
 
@@ -20,6 +20,18 @@ def default_suite(target: RedisSentinel) -> list[Schedule]:
     nodes = target.nodes
     primary, second, third = target.servers
     others = f"{second},{third}"
+    stall = f"3 pause {second}; 3 pause {third}; 6 resume {second}; 6 resume {third}"
+    if target.down_after_ms >= 30000:
+        # Sentinel as it ships calls a primary down after 30 s, so the faults are longer and there are fewer.
+        slow = [
+            "control:",
+            f"isolate-primary-20s: 3 cut {primary}|{others}; 23 heal",
+            f"isolate-primary-45s: 3 cut {primary}|{others}; 48 heal",
+            f"pause-primary-45s: 3 pause {primary}; 48 resume {primary}",
+            f"crash-primary: 7 crash {primary}; 100 restart {primary}",
+            f"stall-replicas-3s-crash-primary: {stall}; 7 crash {primary}; 100 restart {primary}",
+        ]
+        return [parse(line, nodes) for line in slow]
     lines = [
         "control:",
         f"isolate-replica-10s: 3 cut {second}|{primary},{third}; 13 heal",
@@ -38,10 +50,9 @@ def default_suite(target: RedisSentinel) -> list[Schedule]:
     suite += sweep(
         f"pause-primary-{{d}}s: 3 pause {primary}; {{end}} resume {primary}", nodes, d=[2, 6, 12], end=lambda d: 3 + d
     )
-    # The same crash twice. The second time the replicas' machines were stalled for 3 s just before it, as a host
-    # does when it snapshots or moves them: their clocks step, and their sentinels trust nothing for 30 s.
+    # The same crash twice. The second time the replicas' machines were stalled for 3 s just before it: their
+    # clocks step, and their sentinels trust nothing for 30 s.
     crash = f"7 crash {primary}; 45 restart {primary}"
-    stall = f"3 pause {second}; 3 pause {third}; 6 resume {second}; 6 resume {third}"
     suite += [
         parse(f"crash-primary: {crash}", nodes),
         parse(f"stall-replicas-3s-crash-primary: {stall}; {crash}", nodes),
@@ -82,6 +93,7 @@ async def run_forked(
     progress: Progress | None = None,
     now: Now = time.monotonic,
     sleep: Sleep = asyncio.sleep,
+    notes: dict | None = None,
 ) -> list[Trial]:
     """Each schedule against a fork of the running base cluster, `parallel` universes at a time.
 
@@ -92,6 +104,8 @@ async def run_forked(
     and cuts are always removed."""
     todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for _ in range(repeats) for s in schedules)]
     trials: list[Trial] = []
+    notes = {} if notes is None else notes
+    notes.update(base_tilt_waits=[], base_steps=[], base_stalls={})
 
     async def one(schedule: Schedule, tag: str, taken: Cut, lived: dict[str, float]) -> Trial:
         began = now()
@@ -102,11 +116,18 @@ async def run_forked(
         else:
             setup = now() - began
             try:
+                patience = target.down_after_ms / 1000
+                if universe.unstitched >= patience:
+                    raise RuntimeError(
+                        f"its machines ran unstitched for {universe.unstitched:g} s, and the sentinels call a peer"
+                        f" down after {patience:g} s: what they did before the fault cannot be told from the fault"
+                    )
                 now_ahead = await clock_offsets(platform, universe)
                 steps = {node: round(now_ahead[node] - lived[node], 3) for node in now_ahead}
                 forked_at = await clock(platform, universe, target)
                 trial = await run_trial(platform, universe, target, schedule, forked_at=forked_at, now=now, sleep=sleep)
                 trial.seconds["setup"] = round(setup, 3)
+                trial.seconds["unstitched"] = universe.unstitched
                 trial.steps = steps
                 trial.seconds["step"] = max(steps.values())
             except Exception as error:  # noqa: BLE001
@@ -129,6 +150,9 @@ async def run_forked(
         batch = todo[start : start + parallel]
         began = now()
         try:
+            waited = await thaw(platform, base, target, now=now, sleep=sleep)  # never cut a cluster that is in TILT
+            if waited >= 1:
+                notes["base_tilt_waits"].append(round(waited, 3))
             lived = await clock_offsets(platform, base)
             taken = await cut(platform, base, f"{base.tag}-{start // parallel:03d}")
         except Exception as error:  # noqa: BLE001
@@ -140,12 +164,24 @@ async def run_forked(
             continue
         cut_seconds = taken.still
         try:
-            done = await asyncio.gather(*(one(schedule, tag, taken, lived) for schedule, tag in batch))
+            after, *done = await asyncio.gather(
+                clock_offsets(platform, base), *(one(schedule, tag, taken, lived) for schedule, tag in batch)
+            )
+            notes["base_steps"].append({node: round(after[node] - lived[node], 3) for node in after})
         finally:
             await forget(platform, taken)
         for trial in done:
             trial.seconds["cut"] = cut_seconds
         trials += done
+    logs = await asyncio.gather(
+        *(platform.sh(base.machines[node], target.stalls(), timeout=15) for node in target.servers),
+        return_exceptions=True,
+    )
+    notes["base_stalls"] = {
+        node: parse_stalls(log.output)
+        for node, log in zip(target.servers, logs, strict=True)
+        if not isinstance(log, BaseException)
+    }
     return trials
 
 

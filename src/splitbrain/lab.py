@@ -188,11 +188,17 @@ async def thaw(
     enters it."""
     client = cluster.machines[target.client]
     began = now()
-    while "sentinel_tilt:1" in (await platform.sh(client, target.ask_tilt(cluster.overlay), timeout=15)).output:
+    while True:
+        said = (await platform.sh(client, target.ask_tilt(cluster.overlay), timeout=15)).output
+        answered = said.count("sentinel_tilt:")
+        if answered == len(target.servers) and "sentinel_tilt:1" not in said:
+            return now() - began
         if now() - began >= timeout:
+            if answered < len(target.servers):  # silence is not readiness
+                missing = len(target.servers) - answered
+                raise RuntimeError(f"{missing} sentinel(s) of {cluster.tag} did not answer for {timeout:.0f} s")
             raise RuntimeError(f"a sentinel of {cluster.tag} is still in TILT after {timeout:.0f} s")
         await sleep(1.0)
-    return now() - began
 
 
 async def apply(platform: Platform, cluster: Cluster, target: RedisSentinel, action: Action) -> None:

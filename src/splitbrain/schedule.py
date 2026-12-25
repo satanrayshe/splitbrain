@@ -120,7 +120,19 @@ def parse(line: str, nodes: Sequence[str]) -> Schedule:
     if not _NAME.fullmatch(name):
         raise ValueError(f"schedule name '{name}' must be letters, digits, '.', '_' or '-'")
     actions = [_action(part.strip(), nodes, f"schedule {name}") for part in body.split(";") if part.strip()]
-    return Schedule(name=name, actions=tuple(sorted(actions, key=lambda action: action.at)))
+    actions.sort(key=lambda action: action.at)
+    stopped: dict[str, str] = {}
+    for action in actions:
+        if action.kind in ("pause", "hibernate", "unplug"):
+            stopped[action.node] = _STATE[action.kind]
+        elif action.kind in ("resume", "wake", "plug"):
+            stopped.pop(action.node, None)
+        elif action.kind in ("crash", "restart") and action.node in stopped:
+            raise ValueError(
+                f"schedule {name}: '{action.words()}' is done inside {action.node}, which is {stopped[action.node]}"
+                " and not running then"
+            )
+    return Schedule(name=name, actions=tuple(actions))
 
 
 def sweep(template: str, nodes: Sequence[str], **values: Sequence[float] | Callable[[float], float]) -> list[Schedule]:

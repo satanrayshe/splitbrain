@@ -217,3 +217,57 @@ def test_a_batch_forks_different_schedules_from_one_cut():
 def test_the_cut_time_is_how_long_the_cluster_stood_still():
     platform, trials = forked(["control:"])
     assert 0 <= trials[0].seconds["cut"] < 1  # the fake platform answers at once; a wait before the cut is not in it
+
+
+def test_a_universe_that_ran_unstitched_for_longer_than_sentinel_waits_is_not_judged():
+    # Its machines could not reach each other for that long: the sentinels may have acted before any fault.
+    from splitbrain import suite
+
+    platform, target, base, clock = setup()
+    real = suite.fork
+
+    async def slow_fork(platform, taken, tag):
+        cluster = await real(platform, taken, tag)
+        cluster.unstitched = 3.5
+        return cluster
+
+    suite.fork = slow_fork
+    try:
+        trials = asyncio.run(
+            run_forked(platform, target, base, [parse("control:", target.nodes)], now=clock.now, sleep=clock.sleep)
+        )
+    finally:
+        suite.fork = real
+    assert trials[0].verdict is None and "ran unstitched for 3.5 s" in trials[0].error
+
+
+def test_no_cut_is_taken_while_a_sentinel_of_the_base_is_in_tilt():
+    # A cut of a cluster in TILT hands every fork 30 s in which no sentinel acts.
+    platform, target, base, clock = setup()
+    answers = iter(["sentinel_tilt:1\nsentinel_tilt:0\nsentinel_tilt:0"])
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "info sentinel" in script and machine in base.machines.values():
+            platform.calls.append(("asked", machine))
+            return Ran(code=0, output=next(answers, "sentinel_tilt:0\n" * 3))
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    notes: dict = {}
+    schedules = [parse("control:", target.nodes)]
+    asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
+    kinds = [call[0] for call in platform.calls]
+    second_ask = [i for i, k in enumerate(kinds) if k == "asked"][1]
+    forked_from = kinds.index("from_point")  # the cut that is forked is taken after the base has left TILT
+    assert kinds[second_ask:forked_from].count("pause") == len(target.nodes)
+    assert notes["base_tilt_waits"] and notes["base_tilt_waits"][0] > 0
+
+
+def test_the_run_keeps_the_stalls_the_base_cluster_saw():
+    platform, target, base, clock = setup()
+    platform.outputs["/var/log/stalls"] = "100.5 2.4 0.05\n"
+    notes: dict = {}
+    schedules = [parse("control:", target.nodes)]
+    asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
+    assert notes["base_stalls"]["r1"] == [(100.5, 2.4, 0.05)]

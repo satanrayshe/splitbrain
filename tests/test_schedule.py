@@ -90,3 +90,20 @@ def test_a_schedule_writes_itself_back_as_the_line_it_was_read_from():
     line = "isolate-primary: 3 cut r1|r2,r3; 18 heal"
     assert parse(line, NODES).line() == line
     assert parse(parse(line, NODES).line(), NODES) == parse(line, NODES)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "x: 1 pause r1; 2 crash r1",  # a command cannot run inside a paused machine
+        "x: 1 hibernate r1; 2 restart r1",
+        "x: 1 unplug r1; 2 crash r1",
+    ],
+)
+def test_a_fault_made_inside_a_machine_that_is_not_running_is_refused(bad):
+    with pytest.raises(ValueError, match="not running"):
+        parse(bad, NODES)
+
+
+def test_a_stopped_machine_may_be_cut_off_once_it_runs_again():
+    parse("x: 1 pause r2; 2 resume r2; 3 cut r1|r2,r3; 4 heal; 5 crash r2; 6 restart r2", NODES)

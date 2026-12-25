@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from splitbrain.group import Cluster
 from splitbrain.lab import run_trial, settle, thaw
 from splitbrain.overlay import Overlay
@@ -75,7 +77,7 @@ def test_a_paused_node_is_not_talked_to_until_it_runs_again():
 
 
 def test_what_the_schedule_leaves_broken_is_mended_before_the_final_read():
-    platform, cluster, _ = trial("x: 1 pause r1; 2 hibernate r2; 3 unplug r3; 4 cut r1|r2; 5 crash r1")
+    platform, cluster, _ = trial("x: 1 crash r1; 2 pause r1; 3 hibernate r2; 4 unplug r3; 5 cut r1|r2")
     kinds = platform.kinds()
     final_read = max(i for i, call in enumerate(platform.calls) if call[0] == "sh" and "smembers" in call[2])
     for mend in ("resume", "wake", "plug"):
@@ -204,3 +206,19 @@ def test_what_a_universe_wrote_while_its_sentinels_were_waited_for_is_its_own():
         )
     )
     assert result.acknowledged_since_fork == 2
+
+
+def test_a_sentinel_that_does_not_answer_is_not_taken_for_one_that_is_ready():
+    platform, target, cluster, clock = lab()
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "info sentinel" in script:
+            from splitbrain.platform import Ran
+
+            return Ran(code=0, output="sentinel_tilt:0\nsentinel_tilt:0")  # two of three answered
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    with pytest.raises(RuntimeError, match="did not answer"):
+        asyncio.run(thaw(platform, cluster, target, now=clock.now, sleep=clock.sleep))

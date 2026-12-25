@@ -260,10 +260,12 @@ class VirtaxPlatform:
             "networks": [str(n.id) for n in await self._c.network.list(labels=self.labels)],
         }
 
-    async def sweep(self) -> dict[str, int]:
-        """Removes this run's leftovers: machines first, then points, then disks, then networks."""
+    async def sweep(self) -> dict:
+        """Removes this run's leftovers: machines first, then points, then disks, then networks. One that cannot be
+        removed, or whose removal never answers, is listed under "failed" and the rest are still removed."""
         found = await self.leftovers()
-        removed = dict.fromkeys(found, 0)
+        removed: dict = dict.fromkeys(found, 0)
+        failed: list[str] = []
         steps = (
             ("machines", self.remove),
             ("points", self.remove_point),
@@ -275,6 +277,7 @@ class VirtaxPlatform:
                 try:
                     await remove(one)
                     removed[kind] += 1
-                except self._v.VirtaxError:
-                    pass
+                except Exception as error:  # noqa: BLE001 - a timeout is not a VirtaxError, and must not end it
+                    failed.append(f"{kind} {one}: {error}")
+        removed["failed"] = failed
         return removed

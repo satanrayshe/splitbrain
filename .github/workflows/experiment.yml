@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [default, guarded]
+        variant: [default, guarded, sentinel-defaults]
     name: suite (${{ matrix.variant }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -44,9 +44,10 @@ jobs:
           PARALLEL: ${{ inputs.parallel }}
           MEMORY: ${{ inputs.memory }}
         timeout-minutes: 40
-        run: >
-          splitbrain run --variant "$VARIANT" --repeats "$REPEATS" --parallel "$PARALLEL"
-          --memory-mib "$MEMORY" --cold 5 --out "results/$VARIANT"
+        run: |
+          COLD=5; if [ "$VARIANT" = sentinel-defaults ]; then COLD=0; fi   # its trials are two minutes each
+          splitbrain run --variant "$VARIANT" --repeats "$REPEATS" --parallel "$PARALLEL" \
+            --memory-mib "$MEMORY" --cold "$COLD" --out "results/$VARIANT"
       - name: What virtax held and said when it failed
         if: failure()
         run: |
@@ -60,6 +61,47 @@ jobs:
         if: always()
         with:
           name: suite-${{ matrix.variant }}
+          path: results/
+
+  search:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [default, guarded]
+    name: search (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/virtax
+        with:
+          pool-size: 64GiB
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet -e .
+      - name: Where loss begins, schedules from seeds, and the losing ones shrunk
+        env:
+          VARIANT: ${{ matrix.variant }}
+          PARALLEL: ${{ inputs.parallel }}
+          MEMORY: ${{ inputs.memory }}
+        timeout-minutes: 40
+        run: >
+          splitbrain search --variant "$VARIANT" --parallel "$PARALLEL" --memory-mib "$MEMORY"
+          --out "results/search-$VARIANT"
+      - name: What virtax held and said when it failed
+        if: failure()
+        run: |
+          df -h / | tail -n 1; free -m | sed -n 2p
+          vx point list | wc -l; vx disk list | wc -l; vx machine list | wc -l; vx network list | wc -l
+          sudo journalctl --no-pager -u 'virtax-*' --since '-12 min' | grep -E ' (WARN|ERROR) ' | grep -v netlink_packet_route | cut -c1-400 | tail -n 40 || true
+      - name: Results on the run's page
+        if: always()
+        run: cat results/search-${{ matrix.variant }}/SEARCH.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: search-${{ matrix.variant }}
           path: results/
 
   bench:

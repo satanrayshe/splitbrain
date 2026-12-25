@@ -117,3 +117,29 @@ def test_the_evidence_includes_a_returning_primary_being_made_a_replica():
     from splitbrain.targets.redis_sentinel import RedisSentinel
 
     assert "convert-to-slave" in RedisSentinel().said()
+
+
+def test_every_server_watches_for_stalls_of_its_own_clocks():
+    from splitbrain.overlay import Overlay
+    from splitbrain.targets.redis_sentinel import RedisSentinel, parse_stalls
+
+    target = RedisSentinel()
+    assert "/var/log/stalls" in target.start("r1", Overlay(target.nodes))
+    assert "/var/log/stalls" in target.stalls()
+    # when it was noticed (wall clock), how far the wall clock moved, how far the monotonic clock moved
+    assert parse_stalls("1766681740.6 2.450 0.051\nhalf a li") == [(1766681740.6, 2.45, 0.051)]
+
+
+def test_a_variant_runs_sentinel_with_the_timeouts_it_ships_with():
+    from splitbrain.overlay import Overlay
+    from splitbrain.suite import default_suite
+    from splitbrain.targets.redis_sentinel import RedisSentinel
+
+    target = RedisSentinel(variant="sentinel-defaults")
+    conf = target.start("r1", Overlay(target.nodes))
+    assert "down-after-milliseconds mymaster 30000" in conf and "failover-timeout mymaster 180000" in conf
+    assert "failover-timeout mymaster 10000" in RedisSentinel().start("r1", Overlay(target.nodes))
+    # its schedules give a failover that needs 30 s the time to happen
+    suite = {s.name: s for s in default_suite(target)}
+    assert suite["crash-primary"].length >= 90 and "isolate-primary-45s" in suite
+    assert "redis.__version__" in target.versions()

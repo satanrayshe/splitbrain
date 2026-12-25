@@ -24,7 +24,9 @@ from .group import cut, destroy, fork
 from .lab import bake, build
 from .platform import VirtaxPlatform
 from .report import by_schedule, markdown, one_line, summary
-from .schedule import parse
+from .schedule import Schedule, parse
+from .search import bisect, generate, shrink
+from .search import line as schedule_line
 from .suite import default_suite, run_cold, run_forked
 from .targets import TARGETS
 
@@ -109,12 +111,23 @@ async def run(args: argparse.Namespace) -> int:
         f"splitbrain {__version__}: {target.name} ({target.variant}), {len(schedules)} schedules x {args.repeats}, "
         f"{args.parallel} universes at a time, run {run_id}"
     )
+
+    base_notes: dict = {}
+
+    def save(trials, cold, removed, left) -> int:
+        return report(args, run_id, target, stages, out, trials, cold, removed, left, base_notes)
+
     async with cluster_of(run_id) as platform:
         try:
             with timed("bake the golden disk", stages):
                 golden = await bake(platform, target, run_id)
             with timed(f"build the base cluster ({', '.join(target.nodes)}) and warm it", stages):
                 base = await build(platform, target, golden, "base", warm=args.warm)
+            try:
+                versions = await platform.sh(base.machines[target.client], target.versions(), timeout=15)
+                base_notes["guest"] = versions.output.strip().splitlines()
+            except Exception:  # noqa: BLE001, S110 - a record, not something the run depends on
+                pass
             say()
             began = time.perf_counter()
             trials = await run_forked(
@@ -125,6 +138,7 @@ async def run(args: argparse.Namespace) -> int:
                 parallel=args.parallel,
                 repeats=args.repeats,
                 progress=lambda t: say(one_line(t)),
+                notes=base_notes,
             )
             stages["all forked trials"] = round(time.perf_counter() - began, 3)
             cold = []
@@ -140,9 +154,27 @@ async def run(args: argparse.Namespace) -> int:
                     progress=lambda t: say(one_line(t)),
                 )
                 stages["all cold trials"] = round(time.perf_counter() - began, 3)
+            save(trials, cold, None, None)  # before the cleanup: a cleanup that hangs must not cost the results
         finally:
-            removed = await platform.sweep()
-            left = await platform.leftovers()
+            removed, left = await clean_up(platform)
+    return save(trials, cold, removed, left)
+
+
+async def clean_up(platform) -> tuple[dict, dict | None]:
+    """Removes what the run made and says what is left. It reports a failure of its own and does not raise it."""
+    try:
+        removed = await platform.sweep()
+    except Exception as error:  # noqa: BLE001
+        removed = {"failed": [str(error)]}
+    try:
+        left = await platform.leftovers()
+    except Exception:  # noqa: BLE001
+        left = None
+    return removed, left
+
+
+def report(args, run_id, target, stages, out, trials, cold, removed, left, base=None) -> int:
+    """Writes the results. Before the cleanup (removed is None) it only writes; after it, it also says them."""
     counts = summary(trials)
     setups = [t.seconds["setup"] for t in trials if t.verdict is not None]
     cold_setups = [t.seconds["setup"] for t in cold if t.verdict is not None]
@@ -162,6 +194,7 @@ async def run(args: argparse.Namespace) -> int:
         },
         "trials": [t.to_json() for t in trials],
         "cold_trials": [t.to_json() for t in cold],
+        "base": base or {},
         "removed": removed,
         "left_behind": left,
     }
@@ -174,6 +207,8 @@ async def run(args: argparse.Namespace) -> int:
         f"\n## Every trial\n\n{table}"
         + (f"\n## Cold (a new cluster per schedule)\n\n{markdown(cold)}" if cold else ""),
     )
+    if removed is None:
+        return 0
     say()
     say(by_schedule(trials) if args.repeats > 1 else table)
     say(
@@ -186,10 +221,94 @@ async def run(args: argparse.Namespace) -> int:
             + (f"; a cold cluster took {statistics.median(cold_setups):.1f} s to build" if cold_setups else "")
         )
     say(f"removed {removed}; results in {out}")
-    if any(left.values()):
-        say(f"LEFT BEHIND: {left}")
+    if left is None or any(left.values()) or removed.get("failed"):
+        say(f"LEFT BEHIND: {left if left is not None else 'the cluster did not say'}")
         return 3
     return 2 if counts["errors"] else 0
+
+
+async def search(args: argparse.Namespace) -> int:
+    """Bisects the partition length at which loss begins, then runs schedules made from seeds and shrinks the ones
+    that lost writes."""
+    target = TARGETS[args.target](variant=args.variant, memory_mib=args.memory_mib)
+    run_id = args.run or time.strftime("s%m%d-%H%M%S")
+    out = Path(args.out)
+    primary, *others = target.servers
+    result: dict = {"run": run_id, "target": target.name, "variant": target.variant, "host": facts()}
+    result |= {"down_after_ms": target.down_after_ms, "thresholds": [], "seeds": [], "shrunk": []}
+
+    def make(d: float) -> Schedule:
+        text = f"isolate-primary-{d:g}s: 3 cut {primary}|{','.join(others)}; {3 + d:g} heal"
+        return parse(text, target.nodes)
+
+    async with cluster_of(run_id) as platform:
+        try:
+            golden = await bake(platform, target, run_id)
+            base = await build(platform, target, golden, "base", warm=args.warm)
+
+            async def run_batch(schedules):
+                show = lambda t: say(one_line(t))  # noqa: E731
+                return await run_forked(platform, target, base, schedules, parallel=len(schedules), progress=show)
+
+            for _ in range(args.times):
+                lo, hi, rounds = await bisect(run_batch, make, args.lo, args.hi, n=args.parallel, until=args.until)
+                result["thresholds"].append({"safe": lo, "loses": hi, "rounds": rounds})
+                say(f"loss begins between {lo:g} s and {hi:g} s of partition ({len(rounds)} rounds)\n")
+                write(out, "search.json", json.dumps(result, indent=1) + "\n")
+            made = [(seed, generate(seed, target.servers)) for seed in range(args.seed, args.seed + args.seeds)]
+            losing = []
+            for start in range(0, len(made), args.parallel):
+                group = made[start : start + args.parallel]
+                names = [
+                    parse(schedule_line(f"seed-{seed}", faults, target.servers), target.nodes) for seed, faults in group
+                ]
+                for (seed, faults), trial in zip(group, await run_batch(names), strict=True):
+                    lost = trial.lost_since_fork if trial.verdict is not None and not trial.error else None
+                    entry = {
+                        "seed": seed,
+                        "schedule": schedule_line(f"seed-{seed}", faults, target.servers),
+                        "lost": lost,
+                    }
+                    result["seeds"].append(entry | {"error": trial.error, "by": trial.lost_by_server})
+                    if lost:
+                        losing.append((seed, faults, lost))
+                write(out, "search.json", json.dumps(result, indent=1) + "\n")
+            for seed, faults, lost in losing[: args.shrink]:
+                kept, steps = await shrink(run_batch, faults, target.servers, target.nodes, batch=args.parallel)
+                found = {"seed": seed, "from": schedule_line(f"seed-{seed}", faults, target.servers), "lost": lost}
+                found |= {"to": schedule_line(f"seed-{seed}-shrunk", kept, target.servers), "steps": steps}
+                result["shrunk"].append(found)
+                say(f"seed {seed}: {found['from']}\n   shrunk to {found['to']}\n")
+                write(out, "search.json", json.dumps(result, indent=1) + "\n")
+        finally:
+            removed, left = await clean_up(platform)
+    result |= {"removed": removed, "left_behind": left}
+    write(out, "search.json", json.dumps(result, indent=1) + "\n")
+    rows = ["## Where loss begins", "", "| run | no loss at | loss at | rounds |", "|---|---:|---:|---:|"]
+    rows += [
+        f"| {i + 1} | {t['safe']:g} s | {t['loses']:g} s | {len(t['rounds'])} |"
+        for i, t in enumerate(result["thresholds"])
+    ]
+
+    def cell(text: str) -> str:
+        return text.split(": ", 1)[1].replace("|", chr(92) + "|")
+
+    rows += ["", "## Schedules made from seeds", "", "| seed | schedule | lost since the fork |", "|---|---|---:|"]
+    for made_one in result["seeds"]:
+        lost = "broken" if made_one["lost"] is None else made_one["lost"]
+        rows.append(f"| {made_one['seed']} | {cell(made_one['schedule'])} | {lost} |")
+    rows += ["", "## Shrunk", ""]
+    rows += ["| seed | lost | as generated | smallest that still lost writes | steps |", "|---|---:|---|---|---:|"]
+    for one in result["shrunk"]:
+        rows.append(
+            f"| {one['seed']} | {one['lost']} | {cell(one['from'])} | {cell(one['to'])} | {len(one['steps'])} |"
+        )
+    text = f"# splitbrain search: {target.name} ({target.variant}), run {run_id}\n\n" + "\n".join(rows) + "\n"
+    write(out, "SEARCH.md", text)
+    say(text)
+    if left is None or any(left.values()) or removed.get("failed"):
+        return 3
+    return 0
 
 
 async def bench(args: argparse.Namespace) -> int:
@@ -291,7 +410,7 @@ def arguments() -> argparse.ArgumentParser:
 
     r = commands.add_parser("run", help="cut one cluster and run every schedule against a fork of it")
     common(r, "results/latest")
-    r.add_argument("--variant", default="default", help="the target's settings: default or guarded")
+    r.add_argument("--variant", default="default", help="the target's settings: default, guarded or sentinel-defaults")
     r.add_argument(
         "--schedule",
         action="append",
@@ -315,6 +434,19 @@ def arguments() -> argparse.ArgumentParser:
     b.add_argument("--cold", type=int, default=3, help="cold builds to time (3)")
     b.set_defaults(go=bench)
 
+    s = commands.add_parser("search", help="bisect where loss begins, then make schedules from seeds and shrink them")
+    common(s, "results/search")
+    s.add_argument("--variant", default="default", help="the target's settings")
+    s.add_argument("--parallel", type=int, default=4, help="forks of one cut to a round (4)")
+    s.add_argument("--lo", type=float, default=1.0, help="a partition length in s that loses nothing (1)")
+    s.add_argument("--hi", type=float, default=5.0, help="a partition length in s that loses writes (5)")
+    s.add_argument("--until", type=float, default=0.1, help="stop when the interval is this narrow, in s (0.1)")
+    s.add_argument("--times", type=int, default=3, help="times the bisection is done (3)")
+    s.add_argument("--seed", type=int, default=1, help="the first seed (1)")
+    s.add_argument("--seeds", type=int, default=16, help="schedules to make from seeds (16)")
+    s.add_argument("--shrink", type=int, default=3, help="losing schedules to shrink, at most (3)")
+    s.set_defaults(go=search)
+
     c = commands.add_parser("clean", help="remove what earlier runs left on the cluster")
     c.add_argument("--run", help="only this run's leftovers (every run's)")
     c.set_defaults(go=clean)
@@ -324,6 +456,15 @@ def arguments() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = arguments()
     args = parser.parse_args(argv)
+    if args.command == "search":
+        if args.parallel < 1 or args.times < 0 or args.seeds < 0 or args.shrink < 0:
+            parser.error("--parallel is at least 1; --times, --seeds and --shrink are at least 0")
+        if not 0 < args.lo < args.hi or args.until <= 0:
+            parser.error("--lo is above 0 and below --hi, and --until is above 0")
+        try:
+            TARGETS[args.target](variant=args.variant, memory_mib=args.memory_mib)
+        except ValueError as error:
+            parser.error(str(error))
     if args.command in ("run", "bench"):
         if getattr(args, "parallel", 1) < 1 or getattr(args, "repeats", 1) < 1:
             parser.error("--parallel and --repeats are at least 1")

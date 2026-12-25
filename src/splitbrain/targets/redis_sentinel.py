@@ -25,7 +25,39 @@ VARIANTS = {
     "default": "",
     # What the Redis documentation recommends against losing writes on an isolated primary.
     "guarded": " --min-replicas-to-write 1 --min-replicas-max-lag 2",
+    # Redis as it ships, and Sentinel with the timeouts it ships with too (see SENTINEL_TIMES).
+    "sentinel-defaults": "",
 }
+SENTINEL_TIMES = {"sentinel-defaults": (30000, 180000)}
+"""down-after-milliseconds and failover-timeout of a variant. The others use 3000 and 10000 so a trial fits in a
+minute; Sentinel's own defaults are 30000 and 180000."""
+
+
+WATCH = (
+    "import time",
+    "w, m = time.time(), time.monotonic()",
+    "while True:",
+    "    time.sleep(0.05)",
+    "    a, b = time.time(), time.monotonic()",
+    "    if abs(a - w) > 0.5 or b - m > 0.5:",
+    '        open("/var/log/stalls", "a").write("%.3f %.3f %.3f\\n" % (a, a - w, b - m))',
+    "    w, m = a, b",
+)
+"""Run on every server: notes when the wall clock or the monotonic clock moved more than half a second between two
+looks 50 ms apart. It is how a run knows what a pause, a capture or a fork did to a guest's sense of time."""
+
+
+def parse_stalls(text: str) -> list[tuple[float, float, float]]:
+    """(when it was noticed on the wall clock, how far the wall clock moved, how far the monotonic clock moved)."""
+    found = []
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 3:
+            try:
+                found.append((float(parts[0]), float(parts[1]), float(parts[2])))
+            except ValueError:
+                continue
+    return found
 
 
 class RedisSentinel:
@@ -54,7 +86,7 @@ class RedisSentinel:
             raise ValueError("a machine needs at least 64 MiB")
         self.memory_mib = memory_mib
         self.variant = variant
-        self.down_after_ms = down_after_ms
+        self.down_after_ms, self.failover_timeout_ms = SENTINEL_TIMES.get(variant, (down_after_ms, 10000))
         self.threads = threads
         self.gap = gap
 
@@ -82,15 +114,27 @@ class RedisSentinel:
                 f"sentinel announce-ip {overlay.inner(node)}",
                 f"sentinel monitor {SERVICE} {first} 6379 2",
                 f"sentinel down-after-milliseconds {SERVICE} {self.down_after_ms}",
-                f"sentinel failover-timeout {SERVICE} 10000",
+                f"sentinel failover-timeout {SERVICE} {self.failover_timeout_ms}",
                 f"sentinel parallel-syncs {SERVICE} 1",
             ]
         )
+        watch = " ".join(f"'{line}'" for line in WATCH)
         return (
             "sysctl -qw vm.overcommit_memory=1; mkdir -p /data /etc/splitbrain"
             f" && printf '%s\\n' '{conf}' > /etc/splitbrain/sentinel.conf"
             f" && {self._redis(node, overlay)} && redis-sentinel /etc/splitbrain/sentinel.conf"
+            f" && printf '%s\\n' {watch} > /etc/splitbrain/watch.py"
+            " && (nohup python3 /etc/splitbrain/watch.py >/dev/null 2>&1 &)"
         )
+
+    def versions(self) -> str:
+        """What is installed in a guest, for the record."""
+        return "python3 -c 'import redis; print(\"redis-py\", redis.__version__)'; redis-server --version"
+
+    def stalls(self) -> str:
+        """What this machine's watcher noted: one line for each time one of its clocks moved more than half a second
+        between two looks 50 ms apart."""
+        return "cat /var/log/stalls 2>/dev/null; true"
 
     def crash(self, node: str) -> str:
         self._server(node)

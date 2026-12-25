@@ -46,3 +46,24 @@ def test_too_little_memory_is_refused(monkeypatch, capsys):
 )
 def test_counts_that_would_break_a_run_after_minutes_of_work_are_refused_at_once(argv, monkeypatch, capsys):
     assert "at least" in refused(argv, monkeypatch, capsys)
+
+
+def test_a_cleanup_that_fails_is_reported_and_does_not_lose_the_results():
+    import asyncio
+
+    from splitbrain.cli import clean_up
+
+    class Stuck:
+        async def sweep(self):
+            raise TimeoutError("sweep() did not answer in 600 s")
+
+        async def leftovers(self):
+            return {"machines": ["m1"]}
+
+    removed, left = asyncio.run(clean_up(Stuck()))
+    assert removed == {"failed": ["sweep() did not answer in 600 s"]}
+    assert left == {"machines": ["m1"]}
+
+
+def test_a_search_that_cannot_narrow_anything_is_refused(monkeypatch, capsys):
+    assert "--lo is above 0 and below --hi" in refused(["search", "--lo", "5", "--hi", "2"], monkeypatch, capsys)

@@ -28,6 +28,9 @@ class Cluster:
     overlay: Overlay
     cuts: set[Pair] = field(default_factory=set)
     """The pairs that cannot talk now."""
+    unstitched: float = 0.0
+    """After a fork: seconds from the first machine being confirmed started until every machine knew where its
+    peers are. In that time the members could not reach each other."""
     dark: set[str] = field(default_factory=set)
     """Nodes nothing can be run in now: paused, hibernated or unplugged from the network."""
 
@@ -123,16 +126,21 @@ async def fork(platform: Platform, taken: Cut, tag: str) -> Cluster:
     inner address it had. What it made is removed again if any member cannot be started."""
     overlay = Overlay(taken.nodes)
     network = await platform.network(f"splitbrain-{tag}")
-    made = await asyncio.gather(
-        *(platform.from_point(taken.points[node], f"{node}-{tag}", network) for node in taken.nodes),
-        return_exceptions=True,
-    )
+    started: list[float] = []
+
+    async def start(node: str) -> str:
+        machine = await platform.from_point(taken.points[node], f"{node}-{tag}", network)
+        started.append(time.perf_counter())
+        return machine
+
+    made = await asyncio.gather(*(start(node) for node in taken.nodes), return_exceptions=True)
     machines = {node: m for node, m in zip(taken.nodes, made, strict=True) if not isinstance(m, BaseException)}
     cluster = Cluster(tag=tag, network=network, machines=machines, overlay=overlay)
     failure = next((m for m in made if isinstance(m, BaseException)), None)
     if failure is None:
         try:
             await stitch(platform, cluster)
+            cluster.unstitched = round(time.perf_counter() - min(started), 3)
         except BaseException as error:  # noqa: BLE001
             failure = error
     if failure is not None:

@@ -115,3 +115,12 @@ def test_destroy_removes_every_machine_and_the_network_and_goes_on_past_one_that
     problems = run(destroy(platform, cluster))
     assert platform.machines == {cluster.machines["r1"]}
     assert len(problems) >= 1 and "busy" in problems[0]
+
+
+def test_a_fork_says_how_long_its_machines_ran_before_they_could_reach_each_other():
+    import inspect
+
+    from splitbrain import group
+
+    assert "unstitched" in {f.name for f in __import__("dataclasses").fields(group.Cluster)}
+    assert "unstitched" in inspect.getsource(group.fork)
