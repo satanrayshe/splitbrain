@@ -116,9 +116,13 @@ class VirtaxPlatform:
         return str(arrival.machine.id)
 
     async def from_point(self, point: str, name: str, network: str) -> str:
-        """A machine that carries on from POINT, on NETWORK, with a copy of the point's boot disk as its own."""
-        ready = await self._c.point.ready(point)
-        boot = next(one.disk for one in ready.disks if one.name == "boot")
+        """A machine that carries on from POINT, on NETWORK, with a copy of the point's boot disk as its own. It
+        does not wait for the point to be whole in the pool: on the worker the point was taken on it can be used at
+        once, and the sooner a copy starts, the smaller the step its clock takes."""
+        taken = await self._c.point.get(point)
+        if taken.failed is not None:
+            raise RuntimeError(f"the point {point} could not be kept: {taken.failed}")
+        boot = next(one.disk for one in taken.disks if one.name == "boot")
         disk = await self.copy(str(boot), f"{name}-boot")
         arrival = await self._c.machine.create(
             self._v.FromPoint(point=point, disk=disk),

@@ -6,7 +6,7 @@ import asyncio
 import time
 from collections.abc import Callable, Sequence
 
-from .group import Cut, destroy, fork
+from .group import Cluster, Cut, cut, destroy, forget, fork
 from .lab import Now, Sleep, Trial, build, run_trial
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
@@ -54,7 +54,7 @@ async def _each(jobs, parallel: int) -> list[Trial]:
 async def run_forked(
     platform: Platform,
     target: RedisSentinel,
-    taken: Cut,
+    base: Cluster,
     schedules: Sequence[Schedule],
     parallel: int = 4,
     repeats: int = 1,
@@ -62,33 +62,54 @@ async def run_forked(
     now: Now = time.monotonic,
     sleep: Sleep = asyncio.sleep,
 ) -> list[Trial]:
-    """Each schedule against a fork of the cut, `parallel` universes at a time. A universe is always removed."""
+    """Each schedule against a fork of the running base cluster, `parallel` universes at a time.
 
-    def job(schedule: Schedule, tag: str):
-        async def run() -> Trial:
-            began = now()
+    Every batch starts from a cut of its own, taken the moment before it is forked: the universes of a batch all
+    carry on from the same instant, and their clocks step by the fraction of a second the fork took, not by the
+    age of an old point. The base cluster runs on throughout. Universes and cuts are always removed."""
+    todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for s in schedules for _ in range(repeats))]
+    trials: list[Trial] = []
+
+    async def one(schedule: Schedule, tag: str, taken: Cut) -> Trial:
+        began = now()
+        try:
+            universe = await fork(platform, taken, tag)
+        except Exception as error:  # noqa: BLE001 - one universe that cannot be made must not end the suite
+            trial = _broken(schedule, tag, error, now() - began)
+        else:
+            setup = now() - began
             try:
-                universe = await fork(platform, taken, tag)
-            except Exception as error:  # noqa: BLE001 - one universe that cannot be made must not end the suite
-                trial = _broken(schedule, tag, error, now() - began)
-            else:
-                setup = now() - began
-                try:
-                    trial = await run_trial(platform, universe, target, schedule, now=now, sleep=sleep)
-                    trial.seconds["setup"] = round(setup, 3)
-                except Exception as error:  # noqa: BLE001
-                    trial = _broken(schedule, tag, error, setup)
-                finally:
-                    await destroy(platform, universe)
-            if progress:
-                progress(trial)
-            return trial
+                trial = await run_trial(platform, universe, target, schedule, now=now, sleep=sleep)
+                trial.seconds["setup"] = round(setup, 3)
+            except Exception as error:  # noqa: BLE001
+                trial = _broken(schedule, tag, error, setup)
+            finally:
+                await destroy(platform, universe)
+        if progress:
+            progress(trial)
+        return trial
 
-        return run
-
-    jobs = [job(schedule, f"u{index:03d}")
-            for index, schedule in enumerate(s for s in schedules for _ in range(repeats))]
-    return await _each(jobs, parallel)
+    for start in range(0, len(todo), parallel):
+        batch = todo[start : start + parallel]
+        began = now()
+        try:
+            taken = await cut(platform, base, f"{base.tag}-{start // parallel:03d}")
+        except Exception as error:  # noqa: BLE001
+            broken = [_broken(schedule, tag, error, now() - began) for schedule, tag in batch]
+            for trial in broken:
+                if progress:
+                    progress(trial)
+            trials += broken
+            continue
+        cut_seconds = round(now() - began, 3)
+        try:
+            done = await asyncio.gather(*(one(schedule, tag, taken) for schedule, tag in batch))
+        finally:
+            await forget(platform, taken)
+        for trial in done:
+            trial.seconds["cut"] = cut_seconds
+        trials += done
+    return trials
 
 
 async def run_cold(

@@ -106,11 +106,9 @@ async def run(args: argparse.Namespace) -> int:
                 golden = await bake(platform, target, run_id)
             with timed(f"build the base cluster ({', '.join(target.nodes)}) and warm it", stages):
                 base = await build(platform, target, golden, "base", warm=args.warm)
-            with timed("cut: one point of every machine, same instant", stages):
-                taken = await cut(platform, base, f"splitbrain-{run_id}")
             say()
             began = time.perf_counter()
-            trials = await run_forked(platform, target, taken, schedules, parallel=args.parallel,
+            trials = await run_forked(platform, target, base, schedules, parallel=args.parallel,
                                       repeats=args.repeats, progress=lambda t: say(one_line(t)))
             stages["all forked trials"] = round(time.perf_counter() - began, 3)
             cold = []

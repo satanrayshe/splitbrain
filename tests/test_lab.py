@@ -1,7 +1,7 @@
 import asyncio
 
 from splitbrain.group import Cluster
-from splitbrain.lab import run_trial, settle
+from splitbrain.lab import run_trial, settle, thaw
 from splitbrain.overlay import Overlay
 from splitbrain.schedule import parse
 from splitbrain.targets import RedisSentinel
@@ -107,3 +107,26 @@ def test_times_in_the_trial_are_told_from_the_fork():
     _, _, result = trial("control:", ops='{"v": 1, "o": "ok", "s": 90.0, "e": 90.1}\n{"v": 2, "o": "ok", "s": 104.5, "e": 104.6}\n',
                          members="1\n")
     assert result.lost_window == (4.0, 4.1)
+
+
+def test_a_trial_does_not_begin_while_a_sentinel_refuses_to_act():
+    # A fork from an old point steps the guests' clocks; Sentinel answers a stepped clock with 30 s of TILT.
+    platform, target, cluster, clock = lab()
+    answers = iter(["sentinel_tilt:1\nsentinel_tilt:0\nsentinel_tilt:0", "sentinel_tilt:0\nsentinel_tilt:0\nsentinel_tilt:0"])
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "info sentinel" in script:
+            platform.calls.append(("sh", machine, script))
+            from splitbrain.platform import Ran
+            return Ran(code=0, output=next(answers))
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    waited = asyncio.run(thaw(platform, cluster, target, now=clock.now, sleep=clock.sleep))
+    assert waited > 0 and len([s for s in platform.scripts() if "info sentinel" in s]) == 2
+
+
+def test_the_trial_says_how_long_it_waited_for_the_sentinels():
+    _, _, result = trial("control:")
+    assert result.seconds["thaw"] == 0.0

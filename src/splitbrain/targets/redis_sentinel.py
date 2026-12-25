@@ -122,6 +122,13 @@ class RedisSentinel:
             for node in self.servers
         )
 
+    def ask_tilt(self, overlay: Overlay) -> str:
+        """One line for each sentinel that answers: sentinel_tilt:1 while it refuses to act."""
+        return "; ".join(
+            f"timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 info sentinel 2>/dev/null | grep sentinel_tilt:"
+            for node in self.servers
+        ) + "; true"
+
     def ask_replication(self, address: str) -> str:
         return f"timeout 2 redis-cli -h {address} info replication 2>/dev/null"
 

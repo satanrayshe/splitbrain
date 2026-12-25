@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from splitbrain.group import cut, destroy, fork
+from splitbrain.group import cut, destroy, forget, fork, keep
 from splitbrain.lab import bake, build, run_trial
 from splitbrain.schedule import parse
 from splitbrain.targets import RedisSentinel
@@ -38,7 +38,9 @@ def lab(loop):
     async def make():
         golden = await bake(platform, target, "test")
         base = await build(platform, target, golden, "base", warm=3.0)
-        return base, await cut(platform, base, "test-cut")
+        taken = await cut(platform, base, "test-cut")
+        await keep(platform, taken)
+        return base, taken
 
     try:
         base, taken = loop.run_until_complete(make())
@@ -107,7 +109,7 @@ def test_what_is_written_in_one_universe_is_in_no_other(loop, lab):
 def trial(loop, lab, line, tag):
     """Runs one schedule against a fork. What the servers say of themselves half way and at the end is printed, and
     pytest shows it when the test fails."""
-    platform, target, _, taken = lab
+    platform, target, base, _ = lab
 
     async def look(universe, when):
         r1, r2 = (universe.overlay.inner(n) for n in target.servers[:2])
@@ -120,6 +122,7 @@ def trial(loop, lab, line, tag):
         print(seen.output)
 
     async def go():
+        taken = await cut(platform, base, f"fresh-{tag}")  # fresh, so the copy's clock steps by a moment only
         universe = await fork(platform, taken, tag)
         try:
             async def half_way():
@@ -133,8 +136,38 @@ def trial(loop, lab, line, tag):
             return result
         finally:
             await destroy(platform, universe)
+            await forget(platform, taken)
 
     return loop.run_until_complete(go())
+
+
+def tilted(loop, platform, target, universe):
+    asked = loop.run_until_complete(platform.sh(universe.machines[target.client], target.ask_tilt(universe.overlay)))
+    return asked.output.count("sentinel_tilt:1")
+
+
+def test_a_fork_of_an_old_cut_steps_the_clock_and_sentinel_refuses_to_act_for_a_while(loop, lab):
+    # Found with this tool: the module's cut is many seconds old by now, the copies' clocks jump by that much, and
+    # every Sentinel enters TILT, in which it does not fail over. A trial must not begin before it is over.
+    platform, target, _, taken = lab
+    universe = loop.run_until_complete(fork(platform, taken, "old"))
+    try:
+        time.sleep(1.5)
+        assert tilted(loop, platform, target, universe) == 3
+    finally:
+        loop.run_until_complete(destroy(platform, universe))
+
+
+def test_a_fork_of_a_fresh_cut_does_not(loop, lab):
+    platform, target, base, _ = lab
+    taken = loop.run_until_complete(cut(platform, base, "fresh"))
+    universe = loop.run_until_complete(fork(platform, taken, "new"))
+    try:
+        time.sleep(1.5)
+        assert tilted(loop, platform, target, universe) == 0
+    finally:
+        loop.run_until_complete(destroy(platform, universe))
+        loop.run_until_complete(forget(platform, taken))
 
 
 def test_with_no_fault_nothing_is_lost(loop, lab):

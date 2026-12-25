@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from splitbrain.group import Cluster, cut, destroy, fork, stitch
+from splitbrain.group import Cluster, cut, destroy, forget, fork, keep, stitch
 from splitbrain.overlay import Overlay
 
 from fakes import FakePlatform
@@ -41,10 +41,19 @@ def test_a_cut_that_fails_still_lets_every_machine_run_on_and_keeps_no_point():
     assert platform.points == set()
 
 
-def test_a_cut_answers_only_once_every_point_is_ready():
+def test_a_cut_can_be_used_at_once_and_keep_waits_until_it_would_outlive_its_worker():
     platform = FakePlatform()
     taken = run(cut(platform, a_cluster(platform), "t0"))
+    assert "ready" not in platform.kinds()
+    run(keep(platform, taken))
     assert sorted(call[1] for call in platform.calls if call[0] == "ready") == sorted(taken.points.values())
+
+
+def test_forgetting_a_cut_removes_its_points():
+    platform = FakePlatform()
+    taken = run(cut(platform, a_cluster(platform), "t0"))
+    run(forget(platform, taken))
+    assert platform.points == set()
 
 
 def test_a_fork_is_one_machine_for_each_point_on_a_network_of_its_own():

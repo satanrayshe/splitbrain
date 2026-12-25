@@ -2,7 +2,8 @@ import asyncio
 
 import pytest
 
-from splitbrain.group import Cut
+from splitbrain.group import Cluster
+from splitbrain.overlay import Overlay
 from splitbrain.report import markdown, one_line, summary
 from splitbrain.schedule import parse
 from splitbrain.suite import default_suite, run_forked
@@ -20,14 +21,16 @@ def setup(members="1\n2\n"):
         "ops.jsonl": '{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n',
         "smembers": members, "time.time()": "0.0",
     }
-    taken = Cut(name="t0", nodes=target.nodes, points={node: f"pnt_{node}" for node in target.nodes})
-    return platform, target, taken, Clock()
+    machines = {node: platform._machine(node) for node in target.nodes}
+    platform.networks.add("net_base")
+    base = Cluster(tag="base", network="net_base", machines=machines, overlay=Overlay(target.nodes))
+    return platform, target, base, Clock()
 
 
 def forked(lines, parallel=2, repeats=1, **kw):
-    platform, target, taken, clock = setup(**kw)
+    platform, target, base, clock = setup(**kw)
     schedules = [parse(line, target.nodes) for line in lines]
-    trials = asyncio.run(run_forked(platform, target, taken, schedules, parallel=parallel, repeats=repeats,
+    trials = asyncio.run(run_forked(platform, target, base, schedules, parallel=parallel, repeats=repeats,
                                     now=clock.now, sleep=clock.sleep))
     return platform, trials
 
@@ -36,7 +39,26 @@ def test_every_schedule_gets_a_universe_of_its_own_and_every_universe_is_removed
     platform, trials = forked(["control:", "p: 1 pause r1; 2 resume r1"])
     assert [t.schedule for t in trials] == ["control:", "p: 1 pause r1; 2 resume r1"]
     assert platform.kinds().count("from_point") == 8
-    assert platform.machines == set() and platform.networks == set()
+    assert platform.machines == set(base_machines(platform)) and platform.networks == {"net_base"}
+
+
+def base_machines(platform):
+    return [call for call in platform.addresses if "-u" not in call]
+
+
+def test_every_batch_starts_from_a_cut_of_its_own_taken_just_before_it_and_removed_after():
+    platform, trials = forked([f"s{i}:" for i in range(5)], parallel=2)
+    kinds = platform.kinds()
+    assert kinds.count("capture") == 3 * 4  # three batches, four machines
+    assert platform.points == set()
+    first_fork = kinds.index("from_point")
+    assert kinds[:first_fork].count("capture") == 4  # the second cut is not taken until the first batch is forked
+    assert len(trials) == 5
+
+
+def test_a_universe_is_forked_without_waiting_for_its_points_to_reach_the_pool():
+    platform, _ = forked(["control:"])
+    assert "ready" not in platform.kinds()
 
 
 def test_repeats_run_each_schedule_that_many_times():
@@ -45,17 +67,17 @@ def test_repeats_run_each_schedule_that_many_times():
 
 
 def test_a_universe_is_removed_even_when_its_trial_breaks():
-    platform, target, taken, clock = setup()
-    platform.fail_on["pause"] = RuntimeError("the worker is gone")
-    schedules = [parse("p: 1 pause r1", target.nodes), parse("control:", target.nodes)]
-    trials = asyncio.run(run_forked(platform, target, taken, schedules, parallel=1, now=clock.now, sleep=clock.sleep))
-    assert platform.machines == set() and platform.networks == set()
+    platform, target, base, clock = setup()
+    platform.fail_on["hibernate"] = RuntimeError("the worker is gone")
+    schedules = [parse("p: 1 hibernate r1", target.nodes), parse("control:", target.nodes)]
+    trials = asyncio.run(run_forked(platform, target, base, schedules, parallel=1, now=clock.now, sleep=clock.sleep))
+    assert platform.machines == set(base_machines(platform)) and platform.networks == {"net_base"}
     assert trials[0].error and "the worker is gone" in trials[0].error and trials[0].verdict is None
     assert trials[1].error is None and trials[1].verdict.passed
 
 
 def test_no_more_universes_run_at_once_than_asked():
-    platform, target, taken, clock = setup()
+    platform, target, base, clock = setup()
     alive, most = 0, 0
     real_network, real_remove = platform.network, platform.remove_network
 
@@ -72,8 +94,26 @@ def test_no_more_universes_run_at_once_than_asked():
 
     platform.network, platform.remove_network = network, remove_network
     schedules = [parse(f"s{i}:", target.nodes) for i in range(6)]
-    asyncio.run(run_forked(platform, target, taken, schedules, parallel=2, now=clock.now, sleep=clock.sleep))
+    asyncio.run(run_forked(platform, target, base, schedules, parallel=2, now=clock.now, sleep=clock.sleep))
     assert most == 2
+
+def test_a_batch_whose_cut_fails_reports_each_of_its_trials_broken_and_the_next_batch_still_runs():
+    platform, target, base, clock = setup()
+    failed = []
+
+    real_capture = platform.capture
+
+    async def capture(machine, name):
+        if not failed:
+            failed.append(1)
+            raise RuntimeError("no room for the point")
+        return await real_capture(machine, name)
+
+    platform.capture = capture
+    schedules = [parse(f"s{i}:", target.nodes) for i in range(2)]
+    trials = asyncio.run(run_forked(platform, target, base, schedules, parallel=1, now=clock.now, sleep=clock.sleep))
+    assert "no room for the point" in trials[0].error and trials[1].error is None
+
 
 
 def test_the_default_suite_parses_for_its_target_and_has_a_control():

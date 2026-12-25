@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 
 from .check import Verdict, check
 from .group import Cluster, Pair, destroy, stitch
+from .overlay import Overlay
 from .platform import Boot, Platform
 from .schedule import Action, Schedule
 from .targets.redis_sentinel import RedisSentinel, majority, online_replicas, parse_members, parse_ops
@@ -82,8 +83,6 @@ async def build(
 ) -> Cluster:
     """A new cluster from the golden disk: machines, overlay, services, a healthy replica set, and the client
     writing for `warm` seconds."""
-    from .overlay import Overlay
-
     overlay = Overlay(target.nodes)
     network = await platform.network(f"splitbrain-{tag}")
 
@@ -140,6 +139,29 @@ async def settle(
         await sleep(1.0)
 
 
+async def thaw(
+    platform: Platform,
+    cluster: Cluster,
+    target: RedisSentinel,
+    timeout: float = 45.0,
+    now: Now = time.monotonic,
+    sleep: Sleep = asyncio.sleep,
+) -> float:
+    """Waits until no sentinel is in TILT, and answers how long that took.
+
+    A machine started from a point finds its clock moved on by the age of the point. Sentinel takes a step of more
+    than 2 s as a sign its host cannot be trusted and does nothing for 30 s, failovers included. A fault injected
+    in that time would test nothing, so a trial does not begin until it is over. A fork of a fresh cut never
+    enters it."""
+    client = cluster.machines[target.client]
+    began = now()
+    while "sentinel_tilt:1" in (await platform.sh(client, target.ask_tilt(cluster.overlay), timeout=15)).output:
+        if now() - began >= timeout:
+            raise RuntimeError(f"a sentinel of {cluster.tag} is still in TILT after {timeout:.0f} s")
+        await sleep(1.0)
+    return now() - began
+
+
 async def apply(platform: Platform, cluster: Cluster, target: RedisSentinel, action: Action) -> None:
     """Does one fault to the cluster. Faults of the platform go through virtax; cuts go through the overlay."""
     kind, node = action.kind, action.node
@@ -184,6 +206,7 @@ async def run_trial(
     """Runs the schedule against the cluster, mends what it left broken, waits for the cluster to settle, stops
     the writers, reads the final state from the primary and judges it. The client is already writing."""
     client = cluster.machines[target.client]
+    thawed = await thaw(platform, cluster, target, now=now, sleep=sleep)
     began = now()
     guest_began = float((await platform.sh(client, GUEST_CLOCK)).ok("reading the client's clock"))
     events: list[dict] = []
@@ -233,6 +256,6 @@ async def run_trial(
         primary_after=inner.get(settled.primary) if settled.primary else None,
         lost_window=(round(window[0] - guest_began, 3), round(window[1] - guest_began, 3)) if window else None,
         events=events,
-        seconds={"faults": round(faults_done - began, 3), "settle": round(settle_done - faults_done, 3),
+        seconds={"thaw": round(thawed, 3), "faults": round(faults_done - began, 3), "settle": round(settle_done - faults_done, 3),
                  "read": round(now() - settle_done, 3)},
     )

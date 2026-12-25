@@ -82,7 +82,9 @@ async def stitch(
 
 async def cut(platform: Platform, cluster: Cluster, name: str) -> Cut:
     """One point of every member, all of the same instant. The members are let run on whatever happens; if any
-    point cannot be taken or kept, the others are removed and the failure is raised."""
+    point cannot be taken, the others are removed and the failure is raised.
+
+    The cut can be forked at once on the worker its machines are on. `keep` waits until it is whole in the pool."""
     machines = cluster.machines
     points: dict[str, str] = {}
     failure: BaseException | None = None
@@ -96,15 +98,24 @@ async def cut(platform: Platform, cluster: Cluster, name: str) -> Cut:
         resumed = await asyncio.gather(*(platform.resume(m) for m in machines.values()), return_exceptions=True)
     if failure is None:
         failure = next((r for r in resumed if isinstance(r, BaseException)), None)
-    if failure is None:
-        try:
-            await _all(platform.ready(point) for point in points.values())
-        except BaseException as error:  # noqa: BLE001
-            failure = error
+    taken = Cut(name=name, nodes=tuple(machines), points=points)
     if failure is not None:
-        await asyncio.gather(*(platform.remove_point(p) for p in points.values()), return_exceptions=True)
+        await forget(platform, taken)
         raise failure
-    return Cut(name=name, nodes=tuple(machines), points=points)
+    return taken
+
+
+async def keep(platform: Platform, taken: Cut) -> None:
+    """Waits until every point of the cut is whole in the pool: from then on it outlives the worker it was taken on
+    and any worker can fork it."""
+    await _all(platform.ready(point) for point in taken.points.values())
+
+
+async def forget(platform: Platform, taken: Cut) -> list[str]:
+    """Removes the cut's points; answers the ones that could not be removed."""
+    removed = await asyncio.gather(*(platform.remove_point(p) for p in taken.points.values()), return_exceptions=True)
+    return [f"{point}: {result}" for point, result in zip(taken.points.values(), removed, strict=True)
+            if isinstance(result, BaseException)]
 
 
 async def fork(platform: Platform, taken: Cut, tag: str) -> Cluster:
