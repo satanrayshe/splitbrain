@@ -155,3 +155,18 @@ def test_a_trial_counts_what_was_acknowledged_and_lost_since_its_own_fork():
     _, _, result = trial("control:", ops=ops, members="1\n3\n")
     assert (result.acknowledged_since_fork, result.lost_since_fork) == (2, 1)
     assert len(result.verdict.lost) == 2  # one of them from before the fork
+
+
+def test_a_trial_says_how_long_the_clients_went_unanswered():
+    ops = '{"v": 1, "o": "ok", "s": 100.9, "e": 101.0}\n{"v": 2, "o": "ok", "s": 106.9, "e": 107.0}\n'
+    _, _, result = trial("control:", ops=ops, members="1\n2\n")
+    assert result.silence == 6.0
+
+
+def test_a_trial_keeps_what_each_sentinel_said_happened():
+    platform, target, cluster, clock = lab()
+    platform.outputs["sentinel.log"] = "22:X 25 Dec 2026 14:15:43.488 # +sdown master mymaster 10.99.0.1 6379\n"
+    result = asyncio.run(
+        run_trial(platform, cluster, target, parse("control:", target.nodes), now=clock.now, sleep=clock.sleep)
+    )
+    assert result.said["r2"] == ["22:X 25 Dec 2026 14:15:43.488 # +sdown master mymaster 10.99.0.1 6379"]

@@ -14,7 +14,7 @@ on:
         default: "4"
       memory:
         description: Memory of each machine in MiB
-        default: "256"
+        default: "128"
 
 permissions:
   contents: read

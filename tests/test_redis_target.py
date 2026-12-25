@@ -87,6 +87,6 @@ def test_the_workload_is_a_file_put_in_the_client_and_started_against_every_sent
 
 
 def test_the_machines_can_be_given_less_memory():
-    assert RedisSentinel().memory_mib == 256 and RedisSentinel(memory_mib=128).memory_mib == 128
+    assert RedisSentinel().memory_mib == 128 and RedisSentinel(memory_mib=256).memory_mib == 256
     with pytest.raises(ValueError):
         RedisSentinel(memory_mib=32)

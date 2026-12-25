@@ -75,3 +75,14 @@ def check(ops: Iterable[Op], final: Iterable[int] | None) -> Verdict:
         lost_window=window,
         unreadable=unreadable,
     )
+
+
+def longest_silence(ops: Iterable[Op], since: float) -> float:
+    """The longest time from `since` on in which no write was acknowledged: how long the clients saw the system
+    as down. It is counted to the end of the log, so a system that never comes back is silent to the end."""
+    ops = [op for op in ops if op.end >= since]
+    if not ops:
+        return 0.0
+    answered = sorted(op.end for op in ops if op.outcome == "ok")
+    marks = [since, *answered, max(op.end for op in ops)]
+    return round(max(later - earlier for earlier, later in zip(marks, marks[1:], strict=False)), 3)

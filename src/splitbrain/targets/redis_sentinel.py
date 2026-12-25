@@ -45,7 +45,7 @@ class RedisSentinel:
         down_after_ms: int = 3000,
         threads: int = 4,
         gap: float = 0.02,
-        memory_mib: int = 256,
+        memory_mib: int = 128,
     ) -> None:
         if variant not in VARIANTS:
             raise ValueError(f"no variant '{variant}' (there are {', '.join(VARIANTS)})")
@@ -129,6 +129,13 @@ class RedisSentinel:
             f'echo "$(timeout 2 redis-cli -h {overlay.inner(node)} -p 26379 sentinel get-master-addr-by-name {SERVICE}'
             ' 2>/dev/null | head -n 1)"'
             for node in self.servers
+        )
+
+    def said(self) -> str:
+        """What this machine's sentinel logged about the primary: who it thought was down, votes, switches, TILT."""
+        return (
+            "grep -E '[+-](sdown|odown|tilt|try-failover|vote-for-leader|elected-leader|selected-slave"
+            "|promoted-slave|failover-end|switch-master|new-epoch)' /var/log/sentinel.log | tail -n 40; true"
         )
 
     def ask_tilt(self, overlay: Overlay) -> str:

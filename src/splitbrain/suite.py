@@ -6,7 +6,7 @@ import asyncio
 import time
 from collections.abc import Callable, Sequence
 
-from .group import Cluster, Cut, cut, destroy, forget, fork
+from .group import Cluster, Cut, cut, destroy, forget, fork, keep
 from .lab import Now, Sleep, Trial, build, clock_offset, run_trial
 from .platform import Boot, Platform
 from .schedule import Schedule, parse, sweep
@@ -38,6 +38,14 @@ def default_suite(target: RedisSentinel) -> list[Schedule]:
     suite += sweep(
         f"pause-primary-{{d}}s: 3 pause {primary}; {{end}} resume {primary}", nodes, d=[2, 6, 12], end=lambda d: 3 + d
     )
+    # The same crash twice. The second time the replicas' machines were stalled for 3 s just before it, as a host
+    # does when it snapshots or moves them: their clocks step, and their sentinels trust nothing for 30 s.
+    crash = f"7 crash {primary}; 45 restart {primary}"
+    stall = f"3 pause {second}; 3 pause {third}; 6 resume {second}; 6 resume {third}"
+    suite += [
+        parse(f"crash-primary: {crash}", nodes),
+        parse(f"stall-replicas-3s-crash-primary: {stall}; {crash}", nodes),
+    ]
     return suite
 
 
@@ -79,7 +87,9 @@ async def run_forked(
 
     Every batch starts from a cut of its own, taken the moment before it is forked: the universes of a batch all
     carry on from the same instant, and their clocks step by the fraction of a second the fork took, not by the
-    age of an old point. The base cluster runs on throughout. Universes and cuts are always removed."""
+    age of an old point. One cut is taken and thrown away first: a machine's first capture writes all of its
+    memory and takes seconds, the later ones write what changed. The base cluster runs on throughout. Universes
+    and cuts are always removed."""
     todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for s in schedules for _ in range(repeats))]
     trials: list[Trial] = []
 
@@ -104,6 +114,14 @@ async def run_forked(
             progress(trial)
         return trial
 
+    try:  # see keep: the first capture of a machine is the slow one, so it is spent on a cut nobody forks
+        first = await cut(platform, base, f"{base.tag}-first")
+        try:
+            await keep(platform, first)
+        finally:
+            await forget(platform, first)
+    except Exception:  # noqa: BLE001, S110 - if it cannot be taken, the first batch's own cut says why
+        pass
     for start in range(0, len(todo), parallel):
         batch = todo[start : start + parallel]
         began = now()

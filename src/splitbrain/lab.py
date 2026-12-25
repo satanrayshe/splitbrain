@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 
-from .check import Verdict, check
+from .check import Verdict, check, longest_silence
 from .group import Cluster, Pair, destroy, stitch
 from .overlay import Overlay
 from .platform import Boot, Platform
@@ -47,6 +47,10 @@ class Trial:
     """How long each stage took: setup (fork or build), faults, settle, read."""
     error: str | None = None
     """Why the trial could not be run to its end; a broken trial says nothing about the target."""
+    said: dict[str, list[str]] = field(default_factory=dict)
+    """The last things each server's sentinel logged about the primary: the evidence for what the trial found."""
+    silence: float | None = None
+    """The longest time since the fork in which no write was acknowledged, in seconds."""
     acknowledged_since_fork: int = 0
     lost_since_fork: int = 0
     """The verdict counts the client's whole history, which the universe inherited; these count its own part."""
@@ -267,6 +271,15 @@ async def run_trial(
             (await platform.sh(client, target.read_members(settled.primary), timeout=60)).ok("the final read")
         )
     verdict = check(ops, final)
+    logs = await asyncio.gather(
+        *(platform.sh(cluster.machines[node], target.said(), timeout=15) for node in target.servers),
+        return_exceptions=True,
+    )
+    said = {
+        node: log.output.splitlines()
+        for node, log in zip(target.servers, logs, strict=True)
+        if not isinstance(log, BaseException)
+    }
     own = {op.value for op in ops if op.outcome == "ok" and op.start >= guest_began}
 
     inner = {cluster.overlay.inner(node): node for node in target.servers}
@@ -279,6 +292,8 @@ async def run_trial(
         primary_after=inner.get(settled.primary) if settled.primary else None,
         lost_window=(round(window[0] - guest_began, 3), round(window[1] - guest_began, 3)) if window else None,
         events=events,
+        said=said,
+        silence=longest_silence(ops, guest_began),
         acknowledged_since_fork=len(own),
         lost_since_fork=len(own.intersection(verdict.lost)),
         seconds={

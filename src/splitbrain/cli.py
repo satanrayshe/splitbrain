@@ -286,7 +286,7 @@ def arguments() -> argparse.ArgumentParser:
         sub.add_argument("--run", help="a name for this run; everything it makes is labelled with it")
         sub.add_argument("--out", default=out, help=f"where the results are written ({out})")
         sub.add_argument("--warm", type=float, default=5.0, help="seconds the client writes before the cut (5)")
-        sub.add_argument("--memory-mib", type=int, default=256, help="memory of each machine in MiB (256)")
+        sub.add_argument("--memory-mib", type=int, default=128, help="memory of each machine in MiB (128)")
 
     r = commands.add_parser("run", help="cut one cluster and run every schedule against a fork of it")
     common(r, "results/latest")

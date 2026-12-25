@@ -55,16 +55,21 @@ def base_machines(platform):
 def test_every_batch_starts_from_a_cut_of_its_own_taken_just_before_it_and_removed_after():
     platform, trials = forked([f"s{i}:" for i in range(5)], parallel=2)
     kinds = platform.kinds()
-    assert kinds.count("capture") == 3 * 4  # three batches, four machines
+    assert kinds.count("capture") == 4 * 4  # the throwaway cut and three batches, four machines each
     assert platform.points == set()
     first_fork = kinds.index("from_point")
-    assert kinds[:first_fork].count("capture") == 4  # the second cut is not taken until the first batch is forked
+    assert kinds[:first_fork].count("capture") == 8  # the second batch's cut is not taken before the first is forked
     assert len(trials) == 5
 
 
-def test_a_universe_is_forked_without_waiting_for_its_points_to_reach_the_pool():
+def test_the_first_cut_of_a_cluster_is_thrown_away():
+    # The first capture of a machine writes all of its memory and takes seconds; the ones after it write what
+    # changed. A fork of the first would be old enough to step its clock past what Sentinel forgives.
     platform, _ = forked(["control:"])
-    assert "ready" not in platform.kinds()
+    kinds = platform.kinds()
+    first_fork = kinds.index("from_point")
+    assert kinds[:first_fork].count("capture") == 8 and kinds[:first_fork].count("remove_point") == 4
+    assert kinds.count("ready") == 4 and "ready" not in kinds[first_fork:]
 
 
 def test_repeats_run_each_schedule_that_many_times():
@@ -111,7 +116,7 @@ def test_a_batch_whose_cut_fails_reports_each_of_its_trials_broken_and_the_next_
     real_capture = platform.capture
 
     async def capture(machine, name):
-        if not failed:
+        if "-000-" in name and not failed:
             failed.append(1)
             raise RuntimeError("no room for the point")
         return await real_capture(machine, name)
@@ -135,7 +140,7 @@ def test_a_line_and_a_table_say_what_was_lost():
     _, trials = forked(["control:", "p: 1 pause r1; 2 resume r1"], members="1\n")
     assert "LOST 1 of 2" in one_line(trials[0])
     table = markdown(trials)
-    assert "| control | none | 2 | 1 | 0 | 5.0 to 5.1 | r1 |" in table and "| p | " in table
+    assert "| control | none | 2 | 1 | 0 | 5.0 to 5.1 | 4.0 | r1 |" in table and "| p | " in table
     assert summary(trials) == {"trials": 2, "passed": 0, "lost_writes": 2, "errors": 0, "unsettled": 0}
 
 
@@ -171,3 +176,11 @@ def test_each_trial_says_how_far_the_fork_stepped_its_clock():
     trials = asyncio.run(run_forked(platform, target, base, schedules, now=clock.now, sleep=clock.sleep))
     assert trials[0].seconds["step"] == 1.75
     assert "clock stepped 1.75 s" in one_line(trials[0])
+
+
+def test_the_suite_stalls_the_replicas_before_a_crash_to_see_what_a_stepped_clock_costs():
+    suite = {s.name: s for s in default_suite(RedisSentinel())}
+    stalled = suite["stall-replicas-3s-crash-primary"]
+    kinds = [(a.at, a.kind) for a in stalled.actions]
+    assert kinds[:5] == [(3, "pause"), (3, "pause"), (6, "resume"), (6, "resume"), (7, "crash")]
+    assert "crash-primary" in suite  # the same crash with no stall before it, to compare

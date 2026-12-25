@@ -1,4 +1,4 @@
-from splitbrain.check import Op, check
+from splitbrain.check import Op, check, longest_silence
 
 
 def op(value, outcome, start=0.0, end=0.1):
@@ -63,3 +63,31 @@ def test_an_unreadable_final_state_cannot_pass():
     verdict = check([op(1, "ok")], final=None)
     assert not verdict.passed
     assert verdict.unreadable
+
+
+def acked(value, end):
+    return Op(value=value, outcome="ok", start=end - 0.1, end=end)
+
+
+def test_with_nothing_written_there_is_no_silence():
+    assert longest_silence([], since=0.0) == 0.0
+
+
+def test_silence_is_the_longest_time_no_write_was_acknowledged():
+    ops = [acked(1, 1.0), acked(2, 2.0), acked(3, 9.5), acked(4, 10.0)]
+    assert longest_silence(ops, since=0.0) == 7.5
+
+
+def test_writes_that_were_refused_or_unanswered_do_not_break_a_silence():
+    ops = [acked(1, 1.0), Op(2, "unknown", 1.0, 4.0), Op(3, "fail", 4.0, 6.0), acked(4, 8.0)]
+    assert longest_silence(ops, since=0.0) == 7.0
+
+
+def test_a_silence_can_run_to_the_end_of_the_log():
+    ops = [acked(1, 1.0), Op(2, "fail", 1.0, 12.0)]
+    assert longest_silence(ops, since=0.0) == 11.0
+
+
+def test_silence_is_counted_from_the_fork_not_from_the_history_before_it():
+    ops = [acked(1, 1.0), acked(2, 50.0), acked(3, 51.0), acked(4, 53.0)]
+    assert longest_silence(ops, since=50.0) == 2.0
