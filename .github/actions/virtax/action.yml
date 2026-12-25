@@ -1,0 +1,106 @@
+name: Install virtax on this runner
+description: >
+  Makes a GitHub-hosted Linux runner a one-host virtax cluster (control node, worker and ingress),
+  installs vx, and exports VIRTAX_API and VIRTAX_API_KEY for later steps.
+inputs:
+  version:
+    description: The virtax release to install, or "latest".
+    default: latest
+  pool-size:
+    description: Size of the file that holds the machines' disks.
+    default: 16GiB
+outputs:
+  address:
+    description: The address the control API answers at.
+    value: ${{ steps.host.outputs.address }}
+runs:
+  using: composite
+  steps:
+    - name: Check the host
+      id: host
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "kernel $(uname -r), $(getconf GNU_LIBC_VERSION), $(nproc) processors, $(free -g | awk 'NR==2{print $2}') GiB"
+        test -c /dev/kvm || { echo "::error::this runner has no /dev/kvm"; exit 1; }
+        need=6.17 have=$(uname -r | cut -d- -f1)
+        [ "$(printf '%s\n' "$need" "$have" | sort -V | head -n1)" = "$need" ] || { echo "::error::kernel $have is older than $need"; exit 1; }
+        address=$(ip route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+        card=$(ip route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).*/\1/p')
+        echo "address=$address" >> "$GITHUB_OUTPUT"
+        echo "card=$card" >> "$GITHUB_OUTPUT"
+
+    - name: Let the installer reach this host over SSH
+      shell: bash
+      run: |
+        set -euo pipefail
+        systemctl is-active -q ssh || { sudo apt-get install -y -q openssh-server >/dev/null; sudo systemctl start ssh; }
+        mkdir -p ~/.ssh && chmod 700 ~/.ssh
+        [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
+        cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys
+        chmod 600 ~/.ssh/authorized_keys
+        ssh-keyscan -H "${{ steps.host.outputs.address }}" >> ~/.ssh/known_hosts 2>/dev/null
+        ssh "$USER@${{ steps.host.outputs.address }}" 'sudo -n true'
+
+    - name: Install the cluster
+      shell: bash
+      env:
+        ADDRESS: ${{ steps.host.outputs.address }}
+        CARD: ${{ steps.host.outputs.card }}
+        VERSION: ${{ inputs.version }}
+        POOL: ${{ inputs.pool-size }}
+      run: |
+        set -euo pipefail
+        mkdir -p ~/virtax-one && cd ~/virtax-one
+        [ "$VERSION" = latest ] || export VIRTAX_VERSION="$VERSION"
+        curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | sh
+        cat > cluster.toml <<TOML
+        [release]
+        url = "https://storage.googleapis.com/virtax-releases"
+        version = "$VERSION"
+
+        [cluster]
+        ssh = "$USER@$ADDRESS"
+        at = "$ADDRESS"
+        name_servers = ["1.1.1.1", "8.8.8.8"]
+
+        [[cluster.ranges]]
+        name = "ports"
+        use = "ports"
+        blocks = ["$ADDRESS/32"]
+        only = [{ from = 30000, to = 32767 }]
+
+        [[cluster.ranges]]
+        name = "hosts"
+        use = "hosts"
+        blocks = ["$ADDRESS/32"]
+
+        [cluster.worker]
+        outside = "$CARD"
+
+        [[control]]
+        name = "ctl-0"
+
+        [[worker]]
+        name = "worker-0"
+
+        [worker.storage.pools.local]
+        file = "/var/lib/virtax/pool.img"
+        size = "$POOL"
+
+        [[ingress]]
+        name = "ingress-0"
+        addresses = ["$ADDRESS"]
+        TOML
+        sed -i 's/^        //' cluster.toml
+        ./virtax-install up cluster.toml
+        # Docker leaves the FORWARD policy at DROP; these are the two rules the installer asks for.
+        sudo iptables -I DOCKER-USER -s 10.64.0.0/10 -j ACCEPT
+        sudo iptables -I DOCKER-USER -d 10.64.0.0/10 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+        curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | sh
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        key=$(cat .virtax-state/api-key)
+        echo "::add-mask::$key"
+        echo "VIRTAX_API=$ADDRESS" >> "$GITHUB_ENV"
+        echo "VIRTAX_API_KEY=$key" >> "$GITHUB_ENV"
+        VIRTAX_API="$ADDRESS" VIRTAX_API_KEY="$key" "$HOME/.local/bin/vx" node list
