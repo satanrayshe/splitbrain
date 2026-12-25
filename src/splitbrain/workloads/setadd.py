@@ -34,8 +34,8 @@ log = open(LOG, "a", buffering=1)  # noqa: SIM115 - open for the life of the pro
 writing = threading.Lock()
 
 
-def note(value, outcome, start):
-    line = json.dumps({"v": value, "o": outcome, "s": round(start, 4), "e": round(time.time(), 4)})
+def note(value, outcome, start, to=""):
+    line = json.dumps({"v": value, "o": outcome, "s": round(start, 4), "e": round(time.time(), 4), "to": to})
     with writing:
         log.write(line + "\n")
 
@@ -45,15 +45,16 @@ def writer(number):
     primary = sentinel.master_for(SERVICE, socket_timeout=1.0, socket_connect_timeout=0.5)
     value = number + 1  # each writer has its own values: number+1, number+1+threads, ...
     while not os.path.exists(STOP):
-        start = time.time()
+        start, to = time.time(), ""
         try:
             primary.sadd(KEY, value)
             outcome = "ok"
+            to = (getattr(primary.connection_pool, "master_address", None) or ("",))[0]  # who answered
         except (redis.exceptions.ResponseError, MasterNotFoundError):
             outcome = "fail"  # READONLY, NOREPLICAS, or no primary to send it to: not applied
         except Exception:  # timeouts and broken connections: it may have been applied
             outcome = "unknown"
-        note(value, outcome, start)
+        note(value, outcome, start, to)
         value += threads
         time.sleep(gap)
 

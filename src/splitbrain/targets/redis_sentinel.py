@@ -137,7 +137,8 @@ class RedisSentinel:
         """What this machine's sentinel logged about the primary: who it thought was down, votes, switches, TILT."""
         return (
             "grep -E '[+-](sdown|odown|tilt|try-failover|vote-for-leader|elected-leader|selected-slave"
-            "|promoted-slave|failover-end|switch-master|new-epoch)' /var/log/sentinel.log | tail -n 40; true"
+            "|promoted-slave|failover-end|switch-master|new-epoch|convert-to-slave)'"
+            " /var/log/sentinel.log | tail -n 40; true"
         )
 
     def ask_tilt(self, overlay: Overlay) -> str:
@@ -195,7 +196,15 @@ def parse_ops(text: str) -> list[Op]:
             raise ValueError(f"line {index + 1} of the client's log is not JSON: {line[:80]}") from None
         if raw["o"] not in ("ok", "fail", "unknown"):
             raise ValueError(f"line {index + 1} of the client's log has the outcome '{raw['o']}'")
-        ops.append(Op(value=int(raw["v"]), outcome=raw["o"], start=float(raw["s"]), end=float(raw["e"])))
+        ops.append(
+            Op(
+                value=int(raw["v"]),
+                outcome=raw["o"],
+                start=float(raw["s"]),
+                end=float(raw["e"]),
+                server=raw.get("to", ""),
+            )
+        )
     return ops
 
 

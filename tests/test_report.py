@@ -36,3 +36,11 @@ def test_schedules_keep_the_order_they_were_run_in_and_broken_runs_are_counted_a
     trials = [a_trial("b:", 0), a_trial("a:", 0), a_trial("b:", 0, error="RuntimeError: gone")]
     rows = by_schedule(trials).splitlines()[2:]
     assert rows[0].startswith("| b | none | 1 (1 broken) | 0 of 1 |") and rows[1].startswith("| a | none | 1 |")
+
+
+def test_the_schedule_table_says_when_writes_were_lost_and_who_had_acknowledged_them():
+    from splitbrain.report import by_schedule
+
+    source = by_schedule.__code__.co_consts
+    assert any("after the fault was mended" in str(c) for c in source)
+    assert any("acknowledged by" in str(c) for c in source)

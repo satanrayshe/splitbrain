@@ -205,3 +205,15 @@ def test_the_step_is_the_largest_any_machine_of_the_universe_saw():
     trials = asyncio.run(run_forked(platform, target, base, schedules, now=clock.now, sleep=clock.sleep))
     assert servers and trials[0].seconds["step"] == 3.1
     assert trials[0].steps == {"r1": 3.1, "r2": 3.1, "r3": 3.1, "c1": 0.6}
+
+
+def test_a_batch_forks_different_schedules_from_one_cut():
+    # Repeats of one schedule go to different batches, so universes of one cut differ in their fault.
+    platform, trials = forked(["a: 1 pause r1; 2 resume r1", "b: 1 crash r1; 2 restart r1"], parallel=2, repeats=2)
+    names = [t.schedule.split(":")[0] for t in sorted(trials, key=lambda t: t.tag)]
+    assert names == ["a", "b", "a", "b"]
+
+
+def test_the_cut_time_is_how_long_the_cluster_stood_still():
+    platform, trials = forked(["control:"])
+    assert 0 <= trials[0].seconds["cut"] < 1  # the fake platform answers at once; a wait before the cut is not in it

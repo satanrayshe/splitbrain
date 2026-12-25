@@ -91,3 +91,19 @@ def test_a_silence_can_run_to_the_end_of_the_log():
 def test_silence_is_counted_from_the_fork_not_from_the_history_before_it():
     ops = [acked(1, 1.0), acked(2, 50.0), acked(3, 51.0), acked(4, 53.0)]
     assert longest_silence(ops, since=50.0) == 2.0
+
+
+def test_lost_writes_are_split_by_when_and_by_who_acknowledged_them():
+    from splitbrain.check import split_lost
+
+    ops = [
+        Op(value=1, outcome="ok", start=10.0, end=10.1, server="10.99.0.1"),  # before the fork: not counted
+        Op(value=2, outcome="ok", start=21.0, end=21.1, server="10.99.0.1"),  # lost while the fault was on
+        Op(value=3, outcome="ok", start=31.0, end=31.1, server="10.99.0.1"),  # lost after it was mended
+        Op(value=4, outcome="ok", start=32.0, end=32.1, server="10.99.0.2"),  # kept
+        Op(value=5, outcome="unknown", start=33.0, end=33.1),
+    ]
+    after, by_server = split_lost(ops, lost={1, 2, 3}, since=20.0, mended=30.0)
+    assert after == 1
+    assert by_server == {"10.99.0.1": 2}
+    assert split_lost(ops, lost={1, 2, 3}, since=20.0, mended=None) == (None, {"10.99.0.1": 2})

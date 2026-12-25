@@ -21,6 +21,8 @@ class Op:
     outcome: Outcome
     start: float
     end: float
+    server: str = ""
+    """The address of the server that answered, when the client knew it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,3 +88,15 @@ def longest_silence(ops: Iterable[Op], since: float) -> float:
     answered = sorted(op.end for op in ops if op.outcome == "ok")
     marks = [since, *answered, max(op.end for op in ops)]
     return round(max(later - earlier for earlier, later in zip(marks, marks[1:], strict=False)), 3)
+
+
+def split_lost(ops: list[Op], lost: set[int], since: float, mended: float | None) -> tuple[int | None, dict[str, int]]:
+    """Of the acknowledged writes begun at or after `since` that were lost: how many were begun after the last fault
+    was mended (None when the schedule mends nothing), and how many each server had acknowledged."""
+    mine = [op for op in ops if op.outcome == "ok" and op.start >= since and op.value in lost]
+    by_server: dict[str, int] = {}
+    for op in mine:
+        if op.server:
+            by_server[op.server] = by_server.get(op.server, 0) + 1
+    after = None if mended is None else sum(1 for op in mine if op.start >= mended)
+    return after, by_server

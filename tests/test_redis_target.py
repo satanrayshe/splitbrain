@@ -102,3 +102,18 @@ def test_what_is_not_an_address_is_not_a_vote():
     # A sentinel that was too slow leaves the shell's "Terminated" where its answer would be.
     assert majority(["Terminated", "Terminated", "10.99.0.2"]) is None
     assert majority(["10.99.0.2", "Terminated", "10.99.0.2"]) == "10.99.0.2"
+
+
+def test_the_log_says_which_server_acknowledged_a_write():
+    from splitbrain.targets.redis_sentinel import parse_ops
+
+    ops = parse_ops(
+        '{"v": 1, "o": "ok", "s": 1.0, "e": 1.1, "to": "10.99.0.2"}\n{"v": 2, "o": "fail", "s": 2, "e": 2.1}\n'
+    )
+    assert [op.server for op in ops] == ["10.99.0.2", ""]
+
+
+def test_the_evidence_includes_a_returning_primary_being_made_a_replica():
+    from splitbrain.targets.redis_sentinel import RedisSentinel
+
+    assert "convert-to-slave" in RedisSentinel().said()

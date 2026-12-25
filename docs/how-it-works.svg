@@ -14,5 +14,5 @@
 <path class="a" d="M420 206C520 206 520 270 612 270" marker-end="url(#p)"/>
 <rect class="f" x="620" y="324" width="236" height="92" rx="8"/><text class="h" x="632" y="344">universe 4</text><rect class="m" x="632" y="354" width="46" height="30" rx="5"/><text class="l" x="655.0" y="374" text-anchor="middle">r1</text><rect class="m" x="686" y="354" width="46" height="30" rx="5"/><text class="l" x="709.0" y="374" text-anchor="middle">r2</text><rect class="m" x="740" y="354" width="46" height="30" rx="5"/><text class="l" x="763.0" y="374" text-anchor="middle">r3</text><rect class="c" x="794" y="354" width="46" height="30" rx="5"/><text class="l" x="817.0" y="374" text-anchor="middle">c1</text><text x="632" y="404">r2, r3 stalled 3 s, then r1 crashes</text>
 <path class="a" d="M420 206C520 206 520 370 612 370" marker-end="url(#p)"/>
-<text class="h" x="440" y="290">fork</text><text x="440" y="308">each machine starts from</text><text x="440" y="324">its point on a new network,</text><text x="440" y="340">open TCP sessions intact</text>
+<text class="h" x="300" y="336">fork</text><text x="300" y="354">each machine starts from</text><text x="300" y="370">its point on a new network,</text><text x="300" y="386">open TCP sessions intact</text>
 </svg>

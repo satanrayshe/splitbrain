@@ -97,8 +97,9 @@ def by_schedule(trials: Sequence[Trial]) -> str:
     lost and of how long the clients went unanswered."""
     rows = [
         "| schedule | faults (seconds after the fork) | runs | runs that lost writes | lost since the fork: median "
-        "(range) | acknowledged since the fork (median) | longest silence in s: median (range) | primary after |",
-        "|---|---|---:|---:|---:|---:|---:|---|",
+        "(range) | acknowledged since the fork (median) | longest silence in s: median (range) | primary after "
+        "| of the lost, begun after the fault was mended (median) | lost writes were acknowledged by |",
+        "|---|---|---:|---:|---:|---:|---:|---|---:|---|",
     ]
     groups: dict[str, list[Trial]] = {}
     for trial in trials:
@@ -111,12 +112,19 @@ def by_schedule(trials: Sequence[Trial]) -> str:
             primaries[trial.primary_after or "none"] = primaries.get(trial.primary_after or "none", 0) + 1
         counted = f"{len(good)}" + (f" ({broken} broken)" if broken else "")
         acknowledged = f"{statistics.median(t.acknowledged_since_fork for t in good):.0f}" if good else ""
+        losers = [t for t in good if t.lost_since_fork and t.lost_after_mend is not None]
+        after = f"{statistics.median(t.lost_after_mend for t in losers):.0f}" if losers else ""
+        servers: dict[str, int] = {}
+        for trial in good:
+            for node, count in trial.lost_by_server.items():
+                servers[node] = servers.get(node, 0) + count
         rows.append(
             f"| {_name(runs[0])} | {_faults(runs[0]).replace('|', chr(92) + '|')} | {counted}"
             f" | {sum(1 for t in good if t.lost_since_fork)} of {len(good)}"
             f" | {_spread([t.lost_since_fork for t in good], 0)} | {acknowledged}"
             f" | {_spread([t.silence for t in good if t.silence is not None], 1)}"
-            f" | {', '.join(f'{node} {count}' for node, count in sorted(primaries.items()))} |"
+            f" | {', '.join(f'{node} {count}' for node, count in sorted(primaries.items()))}"
+            f" | {after} | {', '.join(f'{node} {count}' for node, count in sorted(servers.items()))} |"
         )
     return "\n".join(rows) + "\n"
 

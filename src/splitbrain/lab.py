@@ -7,7 +7,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass, field
 
-from .check import Verdict, check, longest_silence
+from .check import Verdict, check, longest_silence, split_lost
 from .group import Cluster, Pair, destroy, stitch
 from .overlay import Overlay
 from .platform import Boot, Platform
@@ -16,6 +16,8 @@ from .targets.redis_sentinel import RedisSentinel, majority, online_replicas, pa
 
 Now = Callable[[], float]
 Sleep = Callable[[float], Awaitable[None]]
+MENDS = ("heal", "plug", "resume", "wake", "restart")
+"""The actions that undo a fault."""
 GUEST_CLOCK = 'python3 -c "import time; print(time.time())"'
 GUEST_OFFSET = 'python3 -c "import time; print(time.time() - time.monotonic())"'
 
@@ -52,6 +54,10 @@ class Trial:
     steps: dict[str, float] = field(default_factory=dict)
     """How far the fork stepped each machine's clock, in seconds. Sentinel forgives 2."""
     silence: float | None = None
+    lost_after_mend: int | None = None
+    """Of the writes lost since the fork, those begun after the last fault was mended."""
+    lost_by_server: dict[str, int] = field(default_factory=dict)
+    """Of the writes lost since the fork, how many each server had acknowledged."""
     """The longest time since the fork in which no write was acknowledged, in seconds."""
     acknowledged_since_fork: int = 0
     lost_since_fork: int = 0
@@ -300,6 +306,8 @@ async def run_trial(
     own = {op.value for op in ops if op.outcome == "ok" and op.start >= since}
 
     inner = {cluster.overlay.inner(node): node for node in target.servers}
+    mends = [e["at"] + e["took"] for e in events if e["what"].split()[0] in MENDS]
+    after_mend, by_address = split_lost(ops, verdict.lost, since, guest_began + max(mends) if mends else None)
     window = verdict.lost_window
     return Trial(
         schedule=schedule.line(),
@@ -313,6 +321,8 @@ async def run_trial(
         silence=longest_silence(ops, guest_began),
         acknowledged_since_fork=len(own),
         lost_since_fork=len(own.intersection(verdict.lost)),
+        lost_after_mend=after_mend,
+        lost_by_server={inner.get(address, address): count for address, count in by_address.items()},
         seconds={
             "thaw": round(thawed, 3),
             "faults": round(faults_done - began, 3),

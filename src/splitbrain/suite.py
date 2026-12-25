@@ -90,7 +90,7 @@ async def run_forked(
     age of an old point. One cut is taken and thrown away first: a machine's first capture writes all of its
     memory and takes seconds, the later ones write what changed. The base cluster runs on throughout. Universes
     and cuts are always removed."""
-    todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for s in schedules for _ in range(repeats))]
+    todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for _ in range(repeats) for s in schedules)]
     trials: list[Trial] = []
 
     async def one(schedule: Schedule, tag: str, taken: Cut, lived: dict[str, float]) -> Trial:
@@ -138,7 +138,7 @@ async def run_forked(
                     progress(trial)
             trials += broken
             continue
-        cut_seconds = round(now() - began, 3)
+        cut_seconds = taken.still
         try:
             done = await asyncio.gather(*(one(schedule, tag, taken, lived) for schedule, tag in batch))
         finally:

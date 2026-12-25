@@ -8,6 +8,7 @@ only then lets them run on: nothing can cross between two members while the poin
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Collection
 from dataclasses import dataclass, field
 
@@ -38,6 +39,8 @@ class Cut:
     name: str
     nodes: tuple[str, ...]
     points: dict[str, str]
+    still: float = 0.0
+    """Seconds the cluster stood still: from the first pause asked to the last resume answered."""
 
 
 async def _all(coroutines) -> list:
@@ -81,6 +84,7 @@ async def cut(platform: Platform, cluster: Cluster, name: str) -> Cut:
     machines = cluster.machines
     points: dict[str, str] = {}
     failure: BaseException | None = None
+    began = time.perf_counter()
     try:
         await _all(platform.pause(machine) for machine in machines.values())
         for node, machine in machines.items():
@@ -91,7 +95,7 @@ async def cut(platform: Platform, cluster: Cluster, name: str) -> Cut:
         resumed = await asyncio.gather(*(platform.resume(m) for m in machines.values()), return_exceptions=True)
     if failure is None:
         failure = next((r for r in resumed if isinstance(r, BaseException)), None)
-    taken = Cut(name=name, nodes=tuple(machines), points=points)
+    taken = Cut(name=name, nodes=tuple(machines), points=points, still=round(time.perf_counter() - began, 3))
     if failure is not None:
         await forget(platform, taken)
         raise failure
