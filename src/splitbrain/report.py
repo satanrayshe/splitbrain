@@ -69,7 +69,8 @@ def markdown(trials: Sequence[Trial]) -> str:
         setup = trial.seconds.get("setup")
         setup_text = f"{setup:.2f}" if setup is not None else ""
         if trial.error or verdict is None:
-            rows.append(f"| {_name(trial)} | {_faults(trial)} | | broken: {trial.error} | | | | | {setup_text} | | |")
+            faults = _faults(trial).replace("|", chr(92) + "|")
+            rows.append(f"| {_name(trial)} | {faults} | | broken: {trial.error} | | | | | {setup_text} | | |")
             continue
         lost = "unsettled" if verdict.unreadable else str(trial.lost_since_fork)
         before = "" if verdict.unreadable else str(len(verdict.lost) - trial.lost_since_fork)

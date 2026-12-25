@@ -7,6 +7,8 @@ above against a fake, and the integration tests run them against a real cluster.
 from __future__ import annotations
 
 import asyncio
+import functools
+import inspect
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
@@ -59,6 +61,33 @@ class Platform(Protocol):
     async def remove_disk(self, disk: str) -> None: ...
 
 
+def bounded(seconds: float, slow: dict[str, float] | None = None):
+    """Gives every public coroutine of a class a time to answer in. A platform call that never answers would hang
+    a whole run with nothing to show; this way it fails and says which call it was."""
+
+    def bound(cls):
+        for name, method in list(vars(cls).items()):
+            if name.startswith("_") or not inspect.iscoroutinefunction(method):
+                continue
+
+            def wrap(method, name, patience):
+                @functools.wraps(method)
+                async def call(self, *args, **kwargs):
+                    try:
+                        return await asyncio.wait_for(method(self, *args, **kwargs), patience)
+                    except TimeoutError:
+                        said = ", ".join(repr(a)[:60] for a in args)
+                        raise TimeoutError(f"{name}({said}) did not answer in {patience:g} s") from None
+
+                return call
+
+            setattr(cls, name, wrap(method, name, (slow or {}).get(name, seconds)))
+        return cls
+
+    return bound
+
+
+@bounded(seconds=90, slow={"image": 900, "sweep": 600, "leftovers": 120})
 class VirtaxPlatform:
     """`Platform` on a virtax cluster, through the official Python SDK. Everything it makes carries the label
     splitbrain=RUN, so a run's leftovers can be found and removed."""

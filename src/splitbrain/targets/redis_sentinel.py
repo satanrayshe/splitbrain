@@ -155,9 +155,6 @@ class RedisSentinel:
     def read_members(self, address: str) -> str:
         return f"redis-cli -h {address} smembers {KEY}"
 
-    def count_members(self, address: str) -> str:
-        return f"timeout 2 redis-cli -h {address} scard {KEY} 2>/dev/null"
-
 
 def majority(answers: Sequence[str]) -> str | None:
     """The address more than half of the sentinels name; none when they do not agree that far."""

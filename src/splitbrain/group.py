@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Collection
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 from .overlay import Overlay
 from .platform import Platform
@@ -38,13 +38,6 @@ class Cut:
     name: str
     nodes: tuple[str, ...]
     points: dict[str, str]
-
-    def to_json(self) -> dict:
-        return asdict(self)
-
-    @classmethod
-    def from_json(cls, data: dict) -> Cut:
-        return cls(name=data["name"], nodes=tuple(data["nodes"]), points=dict(data["points"]))
 
 
 async def _all(coroutines) -> list:
