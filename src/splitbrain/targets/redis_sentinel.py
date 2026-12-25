@@ -61,13 +61,15 @@ def parse_stalls(text: str) -> list[tuple[float, float, float]]:
     return found
 
 
+IMAGE = "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
+"""The redis:7-alpine image of 25 December 2026: Redis 7.4.12, and redis-py 6.1.0 as Alpine's py3-redis. Named by
+its digest so that a later image cannot change what was measured."""
+REGISTRIES = ("mirror.gcr.io", "docker.io", "public.ecr.aws/docker")
+
+
 class RedisSentinel:
     name = "redis-sentinel"
-    images = (
-        "mirror.gcr.io/library/redis:7-alpine",
-        "docker.io/library/redis:7-alpine",
-        "public.ecr.aws/docker/library/redis:7-alpine",
-    )
+    images = tuple(f"{registry}/library/redis:7-alpine@{IMAGE}" for registry in REGISTRIES)
     packages = ("iproute2", "python3", "py3-redis")
     servers = ("r1", "r2", "r3")
     client = "c1"
