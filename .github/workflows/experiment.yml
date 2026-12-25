@@ -1,0 +1,61 @@
+name: experiment
+
+# The measured runs behind the numbers in the README. Started by hand; each job installs virtax on a fresh
+# runner, runs one experiment and uploads what it wrote.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: Times each schedule is run
+        default: "5"
+      parallel:
+        description: Universes alive at once
+        default: "4"
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [default, guarded]
+    name: suite (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/virtax
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet -e .
+      - name: Every schedule, repeated, each against a fork of its own
+        run: >
+          splitbrain run --variant ${{ matrix.variant }} --repeats ${{ inputs.repeats }}
+          --parallel ${{ inputs.parallel }} --cold 3 --out results/${{ matrix.variant }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-${{ matrix.variant }}
+          path: results/
+
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/virtax
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet -e .
+      - name: A fork against a cold build, and what a universe costs
+        run: splitbrain bench --universes 8 --cold 5 --out results/bench
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: results/

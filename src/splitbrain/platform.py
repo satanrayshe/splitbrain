@@ -41,43 +41,7 @@ class Platform(Protocol):
     async def image(self, refs: Sequence[str]) -> Boot: ...
     async def copy(self, disk: str, name: str) -> str: ...
     async def boot(self, boot: Boot, name: str, network: str, memory_mib: int, cpus: int = 1) -> str: ...
-    async def _once_made(self, ask, patience: float = 20.0):
-        """Asks again while the answer is NotReady. A point's disks are frozen at the capture but can be copied
-        only once their layers are in the pool, a moment later; so can the point be started from."""
-        waited = 0.0
-        while True:
-            try:
-                return await ask()
-            except self._v.Conflict as error:
-                if type(error.failure).__name__ != "NotReady" or waited >= patience:
-                    raise
-            await asyncio.sleep(0.05)
-            waited += 0.05
-
-    async def from_point(self, point: str, name: str, network: str) -> str:
-        """A machine that carries on from POINT, on NETWORK, with a copy of the point's boot disk as its own. It
-        starts as soon as the point's disk can be copied: the sooner a copy starts, the smaller the step its clock
-        takes."""
-        taken = await self._c.point.get(point)
-        if taken.failed is not None:
-            raise RuntimeError(f"the point {point} could not be kept: {taken.failed}")
-        boot = next(one.disk for one in taken.disks if one.name == "boot")
-        disk = await self._once_made(lambda: self.copy(str(boot), f"{name}-boot"))
-        try:
-            arrival = await self._once_made(
-                lambda: self._c.machine.create(
-                    self._v.FromPoint(point=point, disk=disk),
-                    name=name,
-                    devices=[self._net(network)],
-                    labels=self.labels,
-                    wait=True,
-                )
-            )
-        except BaseException:
-            await self._c.disk.remove(disk)
-            raise
-        return str(arrival.machine.id)
-
+    async def from_point(self, point: str, name: str, network: str) -> str: ...
     async def address(self, machine: str) -> str: ...
     async def sh(self, machine: str, script: str, timeout: float = 30.0) -> Ran: ...
     async def put(self, machine: str, path: str, data: bytes) -> None: ...
@@ -151,22 +115,41 @@ class VirtaxPlatform:
         )
         return str(arrival.machine.id)
 
+    async def _once_made(self, ask, patience: float = 20.0):
+        """Asks again while the answer is NotReady. A point's disks are frozen at the capture but can be copied
+        only once their layers are in the pool, a moment later; so can the point be started from."""
+        waited = 0.0
+        while True:
+            try:
+                return await ask()
+            except self._v.Conflict as error:
+                if type(error.failure).__name__ != "NotReady" or waited >= patience:
+                    raise
+            await asyncio.sleep(0.05)
+            waited += 0.05
+
     async def from_point(self, point: str, name: str, network: str) -> str:
         """A machine that carries on from POINT, on NETWORK, with a copy of the point's boot disk as its own. It
-        does not wait for the point to be whole in the pool: on the worker the point was taken on it can be used at
-        once, and the sooner a copy starts, the smaller the step its clock takes."""
+        starts as soon as the point's disk can be copied: the sooner a copy starts, the smaller the step its clock
+        takes."""
         taken = await self._c.point.get(point)
         if taken.failed is not None:
             raise RuntimeError(f"the point {point} could not be kept: {taken.failed}")
         boot = next(one.disk for one in taken.disks if one.name == "boot")
-        disk = await self.copy(str(boot), f"{name}-boot")
-        arrival = await self._c.machine.create(
-            self._v.FromPoint(point=point, disk=disk),
-            name=name,
-            devices=[self._net(network)],
-            labels=self.labels,
-            wait=True,
-        )
+        disk = await self._once_made(lambda: self.copy(str(boot), f"{name}-boot"))
+        try:
+            arrival = await self._once_made(
+                lambda: self._c.machine.create(
+                    self._v.FromPoint(point=point, disk=disk),
+                    name=name,
+                    devices=[self._net(network)],
+                    labels=self.labels,
+                    wait=True,
+                )
+            )
+        except BaseException:
+            await self._c.disk.remove(disk)
+            raise
         return str(arrival.machine.id)
 
     async def address(self, machine: str) -> str:
