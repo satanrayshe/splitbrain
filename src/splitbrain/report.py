@@ -74,7 +74,8 @@ def markdown(trials: Sequence[Trial]) -> str:
         faults = _faults(trial).replace("|", "\\|")
         rows.append(
             f"| {_name(trial)} | {faults} | {trial.acknowledged_since_fork} | {lost} | {before} | {window}"
-            f" | {trial.primary_after or ''} | {setup_text} | {_seconds(trial, 'step')} | {_seconds(trial, 'thaw', 1)} |"
+            f" | {trial.primary_after or ''} | {setup_text} | {_seconds(trial, 'step')}"
+            f" | {_seconds(trial, 'thaw', 1)} |"
         )
     return "\n".join(rows) + "\n"
 
