@@ -1,0 +1,374 @@
+{
+ "run": "s1225-195448",
+ "target": "redis-sentinel",
+ "variant": "default",
+ "host": {
+  "splitbrain": "0.1.0",
+  "kernel": "7.0.0-1018-aws",
+  "machine": "x86_64",
+  "processors": 4,
+  "virtax_sdk": "0.1.21",
+  "memory_gib": 15.3,
+  "cpu": "Intel(R) Xeon(R) 6975P-C"
+ },
+ "down_after_ms": 3000,
+ "thresholds": [
+  {
+   "safe": 3.272,
+   "loses": 3.304,
+   "shortest_that_lost": 3.304,
+   "longest_that_did_not": 3.368,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 0,
+      "3.4": 2872,
+      "4.2": 2870
+     }
+    },
+    {
+     "from": 2.6,
+     "to": 3.4,
+     "lost": {
+      "2.76": 0,
+      "2.92": 0,
+      "3.08": 0,
+      "3.24": 0
+     }
+    },
+    {
+     "from": 3.24,
+     "to": 3.4,
+     "lost": {
+      "3.272": 0,
+      "3.304": 2128,
+      "3.336": 2892,
+      "3.368": 0
+     }
+    }
+   ]
+  },
+  {
+   "safe": 3.432,
+   "loses": 3.464,
+   "shortest_that_lost": 3.464,
+   "longest_that_did_not": 3.432,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 0,
+      "3.4": 0,
+      "4.2": 2933
+     }
+    },
+    {
+     "from": 3.4,
+     "to": 4.2,
+     "lost": {
+      "3.56": 2844,
+      "3.72": 2896,
+      "3.88": 2912,
+      "4.04": 2896
+     }
+    },
+    {
+     "from": 3.4,
+     "to": 3.56,
+     "lost": {
+      "3.432": 0,
+      "3.464": 2888,
+      "3.496": 2904,
+      "3.528": 2910
+     }
+    }
+   ]
+  },
+  {
+   "safe": 3.144,
+   "loses": 3.176,
+   "shortest_that_lost": 3.176,
+   "longest_that_did_not": 3.144,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 0,
+      "3.4": 2798,
+      "4.2": 2813
+     }
+    },
+    {
+     "from": 2.6,
+     "to": 3.4,
+     "lost": {
+      "2.76": 0,
+      "2.92": 0,
+      "3.08": 0,
+      "3.24": 2810
+     }
+    },
+    {
+     "from": 3.08,
+     "to": 3.24,
+     "lost": {
+      "3.112": 0,
+      "3.144": 0,
+      "3.176": 2116,
+      "3.208": 2117
+     }
+    }
+   ]
+  }
+ ],
+ "profile": {
+  "lengths": [
+   2.876,
+   3.019,
+   3.161,
+   3.304,
+   3.447,
+   3.589,
+   3.732
+  ],
+  "lost": {
+   "2.876": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3.019": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2128,
+    0,
+    0
+   ],
+   "3.161": [
+    0,
+    0,
+    2104,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "3.304": [
+    2888,
+    0,
+    0,
+    0,
+    0,
+    2123,
+    2836,
+    2123
+   ],
+   "3.447": [
+    2884,
+    0,
+    2876,
+    2892,
+    2862,
+    2914,
+    2837,
+    2864
+   ],
+   "3.589": [
+    2924,
+    2842,
+    2877,
+    2850,
+    2865,
+    2851,
+    2873,
+    2896
+   ],
+   "3.732": [
+    2865,
+    2813,
+    2880,
+    2845,
+    2861,
+    0,
+    2869,
+    2877
+   ]
+  }
+ },
+ "seeds": [
+  {
+   "seed": 1,
+   "schedule": "seed-1: 4 cut r3|r1,r2; 5 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 2,
+   "schedule": "seed-2: 4 cut r1|r2,r3; 6 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 3,
+   "schedule": "seed-3: 3 crash r3; 7 restart r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 4,
+   "schedule": "seed-4: 7 cut r2|r1,r3; 15 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 5,
+   "schedule": "seed-5: 3 cut r3|r1,r2; 4 heal; 5 unplug r1; 7 plug r1; 8 unplug r2; 10 plug r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 6,
+   "schedule": "seed-6: 2 cut r1|r2,r3; 4 heal; 8 crash r2; 8 unplug r3; 9 plug r3; 12 restart r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 7,
+   "schedule": "seed-7: 2 cut r1|r2,r3; 4 pause r2; 14 heal; 16 resume r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 8,
+   "schedule": "seed-8: 3 unplug r2; 5 plug r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 9,
+   "schedule": "seed-9: 3 hibernate r3; 4 cut r2|r1,r3; 5 wake r3; 16 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 10,
+   "schedule": "seed-10: 2 crash r1; 4 restart r1; 7 hibernate r3; 8 unplug r2; 9 wake r3; 16 plug r2",
+   "lost": 413,
+   "error": null,
+   "by": {
+    "r1": 413
+   }
+  },
+  {
+   "seed": 11,
+   "schedule": "seed-11: 3 pause r2; 6 unplug r3; 15 resume r2; 18 plug r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 12,
+   "schedule": "seed-12: 5 pause r2; 5 hibernate r3; 6 resume r2; 9 wake r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 13,
+   "schedule": "seed-13: 7 pause r2; 7 pause r1; 9 resume r2; 9 resume r1",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 14,
+   "schedule": "seed-14: 3 crash r3; 7 restart r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 15,
+   "schedule": "seed-15: 7 crash r1; 8 restart r1",
+   "lost": 1374,
+   "error": null,
+   "by": {
+    "r1": 1374
+   }
+  },
+  {
+   "seed": 16,
+   "schedule": "seed-16: 2 unplug r3; 5 hibernate r2; 7 wake r2; 10 plug r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  }
+ ],
+ "shrunk": [
+  {
+   "seed": 10,
+   "from": "seed-10: 2 crash r1; 4 restart r1; 7 hibernate r3; 8 unplug r2; 9 wake r3; 16 plug r2",
+   "lost": 413,
+   "to": "seed-10-shrunk: 2 crash r1; 3 restart r1",
+   "steps": [
+    {
+     "schedule": "shrink: 2 crash r1; 4 restart r1; 7 hibernate r3; 9 wake r3",
+     "lost": 421
+    },
+    {
+     "schedule": "shrink: 2 crash r1; 4 restart r1",
+     "lost": 417
+    },
+    {
+     "schedule": "shrink: 2 crash r1; 3 restart r1",
+     "lost": 366
+    }
+   ]
+  },
+  {
+   "seed": 15,
+   "from": "seed-15: 7 crash r1; 8 restart r1",
+   "lost": 1374,
+   "to": "seed-15-shrunk: 7 crash r1; 8 restart r1",
+   "steps": []
+  }
+ ],
+ "removed": {
+  "machines": 4,
+  "points": 0,
+  "disks": 1,
+  "networks": 1,
+  "failed": []
+ },
+ "left_behind": {
+  "machines": [],
+  "points": [],
+  "disks": [],
+  "networks": []
+ }
+}
