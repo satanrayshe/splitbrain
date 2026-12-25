@@ -217,6 +217,41 @@ async def thaw(
         await sleep(1.0)
 
 
+async def listen(
+    platform: Platform,
+    cluster: Cluster,
+    target: RedisSentinel,
+    limit: float = 1.5,
+    timeout: float = 20.0,
+    now: Now = time.monotonic,
+    sleep: Sleep = asyncio.sleep,
+) -> float:
+    """Waits until every sentinel has had a valid reply from the primary, from both replicas and from both other
+    sentinels within the last `limit` seconds, and answers how long that took.
+
+    A fork's machines run for a second or two before its overlay is re-pointed at their new addresses, and TCP backs
+    off while nothing gets through. A partition that began on top of that silence would be longer, to the
+    sentinels, than its schedule says, so a trial does not begin until every link has just been heard on."""
+    client = cluster.machines[target.client]
+    expected = len(target.servers) * (2 * len(target.servers) - 1)
+    began = now()
+    while True:
+        said = (await platform.sh(client, target.ask_heard(cluster.overlay), timeout=15)).output
+        ages = [int(word) for word in said.split() if word.isdigit()]
+        if len(ages) == expected and max(ages) <= limit * 1000:
+            return now() - began
+        if now() - began >= timeout:
+            if len(ages) != expected:  # silence is not readiness
+                raise RuntimeError(
+                    f"the sentinels of {cluster.tag} told of {len(ages)} of {expected} peers for {timeout:.0f} s"
+                )
+            raise RuntimeError(
+                f"a sentinel of {cluster.tag} had not heard from a peer for {max(ages) / 1000:.1f} s"
+                f" after {timeout:.0f} s of waiting"
+            )
+        await sleep(1.0)
+
+
 async def apply(platform: Platform, cluster: Cluster, target: RedisSentinel, action: Action) -> None:
     """Does one fault to the cluster. Faults of the platform go through virtax; cuts go through the overlay."""
     kind, node = action.kind, action.node
@@ -266,6 +301,7 @@ async def run_trial(
     own, the rest it inherited. Without it the trial's start is taken."""
     client = cluster.machines[target.client]
     thawed = await thaw(platform, cluster, target, now=now, sleep=sleep)
+    heard = await listen(platform, cluster, target, now=now, sleep=sleep)
     began = now()
     guest_began = await clock(platform, cluster, target)
     events: list[dict] = []
@@ -357,6 +393,7 @@ async def run_trial(
         lost_by_server={inner.get(address, address): count for address, count in by_address.items()},
         seconds={
             "thaw": round(thawed, 3),
+            "heard": round(heard, 3),
             "faults": round(faults_done - began, 3),
             "settle": round(settle_done - faults_done, 3),
             "read": round(now() - settle_done, 3),

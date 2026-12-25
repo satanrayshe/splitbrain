@@ -34,6 +34,9 @@ SENTINEL_TIMES = {"sentinel-defaults": (30000, 180000)}
 minute; Sentinel's own defaults are 30000 and 180000."""
 
 
+PEERS = ("master", "replicas", "sentinels")
+"""What a sentinel keeps a link to, as its SENTINEL subcommands name them."""
+
 WATCH = (
     "import time",
     "w, m = time.time(), time.monotonic()",
@@ -197,6 +200,13 @@ class RedisSentinel:
             )
             + "; true"
         )
+
+    def ask_heard(self, overlay: Overlay) -> str:
+        """For each sentinel, how many milliseconds ago it last had a valid reply from the primary, from each
+        replica and from each other sentinel: one number to a line, five for each sentinel."""
+        asks = "; ".join(f"timeout 2 redis-cli -h $s -p 26379 sentinel {what} {SERVICE} 2>/dev/null" for what in PEERS)
+        hosts = " ".join(overlay.inner(node) for node in self.servers)
+        return f"for s in {hosts}; do {asks}; done | awk 'p{{print; p=0}} /^last-ok-ping-reply$/{{p=1}}'; true"
 
     def ask_replication(self, address: str) -> str:
         return f"timeout 2 redis-cli -h {address} info replication 2>/dev/null"

@@ -75,6 +75,8 @@ class FakePlatform:
         for marker, output in self.outputs.items():
             if marker in script:
                 return Ran(code=0, output=output)
+        if "last-ok-ping-reply" in script:  # every sentinel has just heard from all five of its peers
+            return Ran(code=0, output="100\n" * 15)
         if "info sentinel" in script:  # every sentinel answers, and none is in TILT
             return Ran(code=0, output="sentinel_tilt:0\n" * script.count("info sentinel"))
         return Ran(code=0, output="")

@@ -231,3 +231,47 @@ def test_a_trial_keeps_what_each_server_saw_its_clocks_do():
     _, _, result = trial("control:", stalls="1766681740.6 3.012 0.051\n")
     assert result.stalls["r2"] == [(1766681740.6, 3.012, 0.051)]
     assert result.to_json()["stalls"]["r1"] == [(1766681740.6, 3.012, 0.051)]
+
+
+def heard_after(platform, cluster, answers):
+    """Makes the sentinels' answers about when they last heard from each other come from `answers`, in turn."""
+    real, asked = platform.sh, []
+    answers = iter(answers)
+    fresh = "100\n" * 15
+
+    async def sh(machine, script, timeout=30.0):
+        if "last-ok-ping-reply" in script:
+            asked.append(len(platform.calls))
+            return Ran(code=0, output=next(answers, fresh))
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    return asked
+
+
+def test_a_trial_does_not_begin_until_every_sentinel_has_just_heard_from_every_peer():
+    # A fork runs for a second or two before its overlay is re-pointed. A partition laid on top of that silence
+    # would be longer, to the sentinels, than the schedule says.
+    platform, target, cluster, clock = lab()
+    stale = "100\n" * 14 + "2600\n"
+    asked = heard_after(platform, cluster, [stale, stale])
+    schedule = parse("x: 1 pause r1; 2 resume r1", target.nodes)
+    result = asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
+    assert len(asked) == 3 and platform.kinds().index("pause") > asked[-1]
+    assert result.seconds["heard"] >= 2
+
+
+def test_a_sentinel_that_never_hears_from_a_peer_ends_the_trial_with_the_reason():
+    platform, target, cluster, clock = lab()
+    heard_after(platform, cluster, ["100\n" * 14 + "9000\n"] * 100)
+    schedule = parse("control:", target.nodes)
+    with pytest.raises(RuntimeError, match="had not heard from a peer for 9.0 s"):
+        asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
+
+
+def test_a_sentinel_that_does_not_say_whom_it_hears_is_not_taken_for_one_that_hears_all():
+    platform, target, cluster, clock = lab()
+    heard_after(platform, cluster, ["100\n" * 10] * 100)
+    schedule = parse("control:", target.nodes)
+    with pytest.raises(RuntimeError, match="10 of 15"):
+        asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
