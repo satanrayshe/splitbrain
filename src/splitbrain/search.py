@@ -108,6 +108,27 @@ async def bisect(
     return lo, hi, rounds
 
 
+def span(lo: float, hi: float, n: int, margin: float = 0.3) -> list[float]:
+    """`n` lengths evenly from `margin` below lo to `margin` above hi, both ends included."""
+    first, last = lo - margin, hi + margin
+    return [round(first + (last - first) * step / (n - 1), 3) for step in range(n)]
+
+
+async def profile(
+    run: Run, make: Callable[[float], Schedule], lengths: Sequence[float], repeats: int = 8, batch: int = 4
+) -> dict[str, list[int]]:
+    """What each length lost in each of `repeats` forks. The lengths take turns, so every cut is forked for
+    several of them and a slow cut cannot pass for a property of one length."""
+    todo = [d for _ in range(repeats) for d in lengths]
+    found: dict[str, list[int]] = {f"{d:g}": [] for d in lengths}
+    for start in range(0, len(todo), batch):
+        group = todo[start : start + batch]
+        for d, trial in zip(group, await run([make(d) for d in group]), strict=True):
+            if _usable(trial):
+                found[f"{d:g}"].append(trial.lost_since_fork)
+    return found
+
+
 async def shrink(
     run: Run, faults: Sequence[Fault], servers: Sequence[str], nodes: Sequence[str], batch: int = 4, most: int = 12
 ) -> tuple[list[Fault], list[dict]]:

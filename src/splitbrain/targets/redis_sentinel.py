@@ -40,12 +40,13 @@ WATCH = (
     "while True:",
     "    time.sleep(0.05)",
     "    a, b = time.time(), time.monotonic()",
-    "    if abs(a - w) > 0.5 or b - m > 0.5:",
+    "    if abs(a - w - (b - m)) > 0.03 or b - m > 0.25:",
     '        open("/var/log/stalls", "a").write("%.3f %.3f %.3f\\n" % (a, a - w, b - m))',
     "    w, m = a, b",
 )
-"""Run on every server: notes when the wall clock or the monotonic clock moved more than half a second between two
-looks 50 ms apart. It is how a run knows what a pause, a capture or a fork did to a guest's sense of time."""
+"""Run on every server. Between two looks 50 ms apart it notes a wall clock that was set (it moved 30 ms more or
+less than the monotonic clock did) and a machine that stood still (the monotonic clock moved a quarter of a second
+or more). It is how a run knows what a pause, a capture or a fork did to a guest's sense of time."""
 
 
 def parse_stalls(text: str) -> list[tuple[float, float, float]]:
@@ -135,8 +136,7 @@ class RedisSentinel:
         return "python3 -c 'import redis; print(\"redis-py\", redis.__version__)'; redis-server --version"
 
     def stalls(self) -> str:
-        """What this machine's watcher noted: one line for each time one of its clocks moved more than half a second
-        between two looks 50 ms apart."""
+        """What this machine's watcher noted: a line for each time its wall clock was set or it stood still."""
         return "cat /var/log/stalls 2>/dev/null; true"
 
     def crash(self, node: str) -> str:

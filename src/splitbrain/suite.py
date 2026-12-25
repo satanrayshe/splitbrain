@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 from .group import Cluster, Cut, cut, destroy, forget, fork, keep
 from .lab import Now, Sleep, Trial, build, clock, clock_offsets, run_trial, thaw, wall_lag
@@ -60,6 +60,14 @@ def default_suite(target: RedisSentinel) -> list[Schedule]:
     return suite
 
 
+async def _record(reading: Awaitable):
+    """A reading kept for the record: one that cannot be taken is left out and ends nothing."""
+    try:
+        return await reading
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _broken(schedule: Schedule, tag: str, error: BaseException, setup: float) -> Trial:
     return Trial(
         schedule=schedule.line(),
@@ -105,7 +113,7 @@ async def run_forked(
     todo = [(schedule, f"u{index:03d}") for index, schedule in enumerate(s for _ in range(repeats) for s in schedules)]
     trials: list[Trial] = []
     notes = {} if notes is None else notes
-    notes.update(base_tilt_waits=[], base_steps=[], base_wall_lag=[], base_stalls={})
+    notes.update(base_tilt_waits=[], base_steps=[], base_wall_lag=[], base_stalls={}, base_said={})
 
     async def one(schedule: Schedule, tag: str, taken: Cut, lived: dict[str, float]) -> Trial:
         began = now()
@@ -153,7 +161,7 @@ async def run_forked(
             waited = await thaw(platform, base, target, now=now, sleep=sleep)  # never cut a cluster that is in TILT
             if waited >= 1:
                 notes["base_tilt_waits"].append(round(waited, 3))
-            lived, behind = await asyncio.gather(clock_offsets(platform, base), wall_lag(platform, base))
+            lived, behind = await asyncio.gather(clock_offsets(platform, base), _record(wall_lag(platform, base)))
             taken = await cut(platform, base, f"{base.tag}-{start // parallel:03d}")
         except Exception as error:  # noqa: BLE001
             broken = [_broken(schedule, tag, error, now() - began) for schedule, tag in batch]
@@ -163,14 +171,16 @@ async def run_forked(
             trials += broken
             continue
         cut_seconds = taken.still
+        cut_at = round(time.time(), 3)  # this host's wall clock, which the guests' are set to
         try:
             after, behind_after, *done = await asyncio.gather(
-                clock_offsets(platform, base),
-                wall_lag(platform, base),
+                _record(clock_offsets(platform, base)),
+                _record(wall_lag(platform, base)),
                 *(one(schedule, tag, taken, lived) for schedule, tag in batch),
             )
-            notes["base_wall_lag"].append({"still": taken.still, "before": behind, "after": behind_after})
-            notes["base_steps"].append({node: round(after[node] - lived[node], 3) for node in after})
+            notes["base_wall_lag"].append({"at": cut_at, "still": taken.still, "before": behind, "after": behind_after})
+            if after is not None:
+                notes["base_steps"].append({node: round(after[node] - lived[node], 3) for node in after})
         finally:
             await forget(platform, taken)
         for trial in done:
@@ -180,6 +190,15 @@ async def run_forked(
         *(platform.sh(base.machines[node], target.stalls(), timeout=15) for node in target.servers),
         return_exceptions=True,
     )
+    words = await asyncio.gather(
+        *(platform.sh(base.machines[node], target.said(), timeout=15) for node in target.servers),
+        return_exceptions=True,
+    )
+    notes["base_said"] = {
+        node: [line for line in said.output.splitlines() if "tilt" in line]
+        for node, said in zip(target.servers, words, strict=True)
+        if not isinstance(said, BaseException)
+    }
     notes["base_stalls"] = {
         node: parse_stalls(log.output)
         for node, log in zip(target.servers, logs, strict=True)

@@ -143,3 +143,12 @@ def test_a_variant_runs_sentinel_with_the_timeouts_it_ships_with():
     suite = {s.name: s for s in default_suite(target)}
     assert suite["crash-primary"].length >= 90 and "isolate-primary-45s" in suite
     assert "redis.__version__" in target.versions()
+
+
+def test_the_watcher_notes_a_clock_that_was_set_as_well_as_one_that_stood_still():
+    # A wall clock set by 40 ms, forwards or back, shows as wall and monotonic time disagreeing over one look.
+    from splitbrain.targets.redis_sentinel import WATCH
+
+    source = "\n".join(WATCH)
+    assert "abs(a - w - (b - m)) > 0.03" in source and "b - m > 0.25" in source
+    compile(source, "watch.py", "exec")

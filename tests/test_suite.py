@@ -280,4 +280,15 @@ def test_each_cut_records_how_far_the_base_clocks_are_behind_the_host_before_and
     schedules = [parse("control:", target.nodes)]
     asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
     (one,) = notes["base_wall_lag"]
-    assert set(one) == {"still", "before", "after"} and set(one["before"]) == set(target.nodes) == set(one["after"])
+    assert set(one) == {"at", "still", "before", "after"} and set(one["before"]) == set(target.nodes) == set(
+        one["after"]
+    )
+
+
+def test_the_run_keeps_what_the_sentinels_of_the_base_said_about_tilt():
+    platform, target, base, clock = setup()
+    platform.outputs["sentinel.log"] = "1:X 25 Dec 2026 16:55:40.645 # +tilt #tilt mode entered\n1:X +sdown x\n"
+    notes: dict = {}
+    schedules = [parse("control:", target.nodes)]
+    asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
+    assert notes["base_said"]["r1"] == ["1:X 25 Dec 2026 16:55:40.645 # +tilt #tilt mode entered"]

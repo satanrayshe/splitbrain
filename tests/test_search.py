@@ -91,3 +91,27 @@ def test_the_band_is_where_the_same_length_can_go_either_way():
     ]
     assert band(rounds) == (3.56, 3.72)  # the shortest that lost writes, the longest that lost none
     assert band([{"from": 1.0, "to": 5.0, "lost": {"1.8": 0, "4.2": 0}}]) == (None, 4.2)
+
+
+def test_a_profile_runs_every_length_the_same_number_of_times_and_mixes_them_in_each_cut():
+    from splitbrain.search import profile
+
+    batches = []
+
+    async def run(schedules):
+        batches.append([s.name for s in schedules])
+        return [trial(7 if s.actions[1].at - s.actions[0].at > 3.5 else 0) for s in schedules]
+
+    def make(d):
+        return parse(f"cut-{d:g}s: 3 cut r1|r2,r3; {3 + d:g} heal", NODES)
+
+    found = asyncio.run(profile(run, make, [3.0, 3.25, 3.5, 3.75, 4.0], repeats=4, batch=4))
+    assert found == {"3": [0] * 4, "3.25": [0] * 4, "3.5": [0] * 4, "3.75": [7] * 4, "4": [7] * 4}
+    assert len(batches) == 5 and all(len(set(names)) == 4 for names in batches)  # no cut is spent on one length
+
+
+def test_the_lengths_profiled_span_the_band_and_a_margin_on_each_side():
+    from splitbrain.search import span
+
+    assert span(3.2, 3.8, 7, margin=0.3) == [2.9, 3.1, 3.3, 3.5, 3.7, 3.9, 4.1]
+    assert span(3.4, 3.4, 3, margin=0.2) == [3.2, 3.4, 3.6]

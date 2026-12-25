@@ -25,7 +25,7 @@ from .lab import bake, build
 from .platform import VirtaxPlatform
 from .report import by_schedule, markdown, one_line, summary
 from .schedule import Schedule, parse
-from .search import band, bisect, generate, shrink
+from .search import band, bisect, generate, profile, shrink, span
 from .search import line as schedule_line
 from .suite import default_suite, run_cold, run_forked
 from .targets import TARGETS
@@ -113,6 +113,15 @@ async def run(args: argparse.Namespace) -> int:
     )
 
     base_notes: dict = {}
+    seen: list = []
+    seen_cold: list = []
+
+    def heard(into: list):
+        def progress(trial) -> None:
+            into.append(trial)
+            say(one_line(trial))
+
+        return progress
 
     def save(trials, cold, removed, left) -> int:
         return report(args, run_id, target, stages, out, trials, cold, removed, left, base_notes)
@@ -137,7 +146,7 @@ async def run(args: argparse.Namespace) -> int:
                 schedules,
                 parallel=args.parallel,
                 repeats=args.repeats,
-                progress=lambda t: say(one_line(t)),
+                progress=heard(seen),
                 notes=base_notes,
             )
             stages["all forked trials"] = round(time.perf_counter() - began, 3)
@@ -151,10 +160,13 @@ async def run(args: argparse.Namespace) -> int:
                     golden,
                     schedules[: args.cold],
                     warm=args.warm,
-                    progress=lambda t: say(one_line(t)),
+                    progress=heard(seen_cold),
                 )
                 stages["all cold trials"] = round(time.perf_counter() - began, 3)
             save(trials, cold, None, None)  # before the cleanup: a cleanup that hangs must not cost the results
+        except BaseException:
+            save(seen, seen_cold, None, None)  # a run that dies keeps the trials it finished
+            raise
         finally:
             removed, left = await clean_up(platform)
     return save(trials, cold, removed, left)
@@ -235,7 +247,7 @@ async def search(args: argparse.Namespace) -> int:
     out = Path(args.out)
     primary, *others = target.servers
     result: dict = {"run": run_id, "target": target.name, "variant": target.variant, "host": facts()}
-    result |= {"down_after_ms": target.down_after_ms, "thresholds": [], "seeds": [], "shrunk": []}
+    result |= {"down_after_ms": target.down_after_ms, "thresholds": [], "profile": {}, "seeds": [], "shrunk": []}
 
     def make(d: float) -> Schedule:
         text = f"isolate-primary-{d:g}s: 3 cut {primary}|{','.join(others)}; {3 + d:g} heal"
@@ -256,6 +268,14 @@ async def search(args: argparse.Namespace) -> int:
                 found = {"safe": lo, "loses": hi, "shortest_that_lost": first, "longest_that_did_not": last}
                 result["thresholds"].append(found | {"rounds": rounds})
                 say(f"loss begins between {lo:g} s and {hi:g} s of partition ({len(rounds)} rounds)\n")
+                write(out, "search.json", json.dumps(result, indent=1) + "\n")
+            firsts = [t["shortest_that_lost"] for t in result["thresholds"] if t["shortest_that_lost"] is not None]
+            lasts = [t["longest_that_did_not"] for t in result["thresholds"] if t["longest_that_did_not"] is not None]
+            if args.profile and firsts and lasts:
+                low = min(firsts)
+                lengths = span(low, max(low, *lasts), args.lengths)
+                lost = await profile(run_batch, make, lengths, repeats=args.profile, batch=args.parallel)
+                result["profile"] = {"lengths": lengths, "lost": lost}
                 write(out, "search.json", json.dumps(result, indent=1) + "\n")
             made = [(seed, generate(seed, target.servers)) for seed in range(args.seed, args.seed + args.seeds)]
             losing = []
@@ -301,6 +321,18 @@ async def search(args: argparse.Namespace) -> int:
         narrowed = f"{found['safe']:g} to {found['loses']:g} s"
         ends = f"{length(found['shortest_that_lost'])} | {length(found['longest_that_did_not'])}"
         rows.append(f"| {index + 1} | {narrowed} | {len(found['rounds'])} | {forks} | {ends} |")
+
+    if result["profile"]:
+        rows += ["", "## The edge, length by length", ""]
+        rows += [
+            "Every length forked the same number of times, the lengths taking turns so each cut serves several.",
+            "",
+        ]
+        rows += ["| partition | forks | lost writes in | lost when it lost (median) |", "|---:|---:|---:|---:|"]
+        for d, counts in result["profile"]["lost"].items():
+            losing = [count for count in counts if count > 0]
+            typical = f"{statistics.median(losing):,.0f}" if losing else ""
+            rows.append(f"| {d} s | {len(counts)} | {len(losing)} | {typical} |")
 
     def cell(text: str) -> str:
         return text.split(": ", 1)[1].replace("|", chr(92) + "|")
@@ -454,6 +486,8 @@ def arguments() -> argparse.ArgumentParser:
     s.add_argument("--hi", type=float, default=5.0, help="a partition length in s that loses writes (5)")
     s.add_argument("--until", type=float, default=0.1, help="stop when the interval is this narrow, in s (0.1)")
     s.add_argument("--times", type=int, default=3, help="times the bisection is done (3)")
+    s.add_argument("--profile", type=int, default=8, help="forks of each length across the edge; 0 for none (8)")
+    s.add_argument("--lengths", type=int, default=7, help="lengths across the edge (7)")
     s.add_argument("--seed", type=int, default=1, help="the first seed (1)")
     s.add_argument("--seeds", type=int, default=16, help="schedules to make from seeds (16)")
     s.add_argument("--shrink", type=int, default=3, help="losing schedules to shrink, at most (3)")
@@ -469,8 +503,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = arguments()
     args = parser.parse_args(argv)
     if args.command == "search":
-        if args.parallel < 1 or args.times < 0 or args.seeds < 0 or args.shrink < 0:
-            parser.error("--parallel is at least 1; --times, --seeds and --shrink are at least 0")
+        if args.parallel < 1 or args.times < 0 or args.seeds < 0 or args.shrink < 0 or args.profile < 0:
+            parser.error("--parallel is at least 1; --times, --seeds, --shrink and --profile are at least 0")
+        if args.lengths < 2:
+            parser.error("--lengths is at least 2")
         if not 0 < args.lo < args.hi or args.until <= 0:
             parser.error("--lo is above 0 and below --hi, and --until is above 0")
         try:

@@ -67,3 +67,68 @@ def test_a_cleanup_that_fails_is_reported_and_does_not_lose_the_results():
 
 def test_a_search_that_cannot_narrow_anything_is_refused(monkeypatch, capsys):
     assert "--lo is above 0 and below --hi" in refused(["search", "--lo", "5", "--hi", "2"], monkeypatch, capsys)
+
+
+def test_a_run_that_dies_between_trials_keeps_the_trials_it_finished(monkeypatch, tmp_path):
+    import asyncio
+    import json
+    from contextlib import asynccontextmanager
+
+    import pytest
+
+    from splitbrain import cli
+    from splitbrain.schedule import parse
+    from splitbrain.suite import _broken
+    from splitbrain.targets.redis_sentinel import RedisSentinel
+    from tests.fakes import FakePlatform
+
+    @asynccontextmanager
+    async def cluster_of(run):
+        yield FakePlatform()
+
+    async def nothing(*a, **kw):
+        return None
+
+    async def build(platform, target, golden, tag, warm):
+        return type("Base", (), {"machines": dict.fromkeys(target.nodes, "m")})()
+
+    async def run_forked(platform, target, base, schedules, progress=None, **kw):
+        progress(_broken(schedules[0], "u000", RuntimeError("one trial's own trouble"), 1.0))
+        raise TimeoutError("the base did not answer")
+
+    for name, fake in (("cluster_of", cluster_of), ("bake", nothing), ("build", build), ("run_forked", run_forked)):
+        monkeypatch.setattr(cli, name, fake)
+    monkeypatch.setenv("VIRTAX_API", "x")
+    monkeypatch.setenv("VIRTAX_API_KEY", "x")
+    args = cli.arguments().parse_args(["run", "--out", str(tmp_path), "--schedule", "control:"])
+    assert parse("control:", RedisSentinel.nodes)
+    with pytest.raises(TimeoutError):
+        asyncio.run(cli.run(args))
+    kept = json.loads((tmp_path / "results.json").read_text())
+    assert [t["tag"] for t in kept["trials"]] == ["u000"]
+
+
+def test_a_clock_of_the_base_that_cannot_be_read_does_not_end_the_suite():
+    # What is read off the base around a cut is a record; the trials do not depend on it.
+    import asyncio
+
+    from splitbrain.schedule import parse
+    from splitbrain.suite import run_forked
+    from tests.fakes import Ran
+    from tests.test_suite import setup
+
+    platform, target, base, clock = setup()
+    real, asked = platform.sh, []
+
+    async def sh(machine, script, timeout=30.0):
+        if "time.time()" in script and machine in base.machines.values():
+            asked.append(machine)
+            if len(asked) > 2 * len(base.machines):  # the reads before the cut are answered; the ones after are not
+                return Ran(code=1, output="exec: the machine did not answer")
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    notes: dict = {}
+    schedules = [parse("control:", target.nodes)]
+    trials = asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
+    assert len(trials) == 1 and not trials[0].error
