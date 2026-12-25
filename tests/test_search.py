@@ -8,8 +8,8 @@ SERVERS = ("r1", "r2", "r3")
 NODES = (*SERVERS, "c1")
 
 
-def trial(lost):
-    return SimpleNamespace(verdict=object(), error=None, lost_since_fork=lost)
+def trial(lost, unreadable=False):
+    return SimpleNamespace(verdict=SimpleNamespace(unreadable=unreadable), error=None, lost_since_fork=lost)
 
 
 def test_probes_divide_the_open_interval_evenly():
@@ -115,3 +115,36 @@ def test_the_lengths_profiled_span_the_band_and_a_margin_on_each_side():
 
     assert span(3.2, 3.8, 7, margin=0.3) == [2.9, 3.1, 3.3, 3.5, 3.7, 3.9, 4.1]
     assert span(3.4, 3.4, 3, margin=0.2) == [3.2, 3.4, 3.6]
+
+
+def test_a_cluster_that_never_settled_is_not_taken_for_one_that_lost_nothing():
+    # Its final state could not be read, so its count of lost writes is 0 and means nothing.
+    from splitbrain.search import profile, usable
+
+    assert usable(trial(0)) and not usable(trial(0, unreadable=True))
+
+    async def run(schedules):
+        return [trial(0, unreadable=True) for _ in schedules]
+
+    make = lambda d: parse(f"p: 3 cut r1|r2,r3; {3 + d:g} heal", NODES)  # noqa: E731
+    lo, hi, rounds = asyncio.run(bisect(run, make, 1.0, 5.0))
+    assert (lo, hi) == (1.0, 5.0) and rounds[0]["lost"] == {}
+    assert asyncio.run(profile(run, make, [3.0, 3.5], repeats=2)) == {"3": [], "3.5": []}
+
+
+def test_the_search_keeps_what_each_fork_did():
+    from splitbrain.search import evidence
+
+    events = [
+        {"due": 3.0, "at": 3.001, "took": 0.25, "what": "cut r1|r2,r3"},
+        {"due": 6.2, "at": 6.2, "took": 0.2, "what": "heal"},
+    ]
+    one = SimpleNamespace(
+        verdict=SimpleNamespace(unreadable=False), error=None, lost_since_fork=7, tag="u003", settled=True,
+        schedule="p: 3 cut r1|r2,r3; 6.2 heal", events=events, seconds={"setup": 1.5},
+    )  # fmt: skip
+    kept = evidence(one)
+    assert kept["tag"] == "u003" and kept["lost"] == 7 and kept["settled"] and kept["seconds"] == {"setup": 1.5}
+    assert kept["partition"] == 3.149  # from the cut being in place to the heal being in place
+    one.verdict.unreadable = True
+    assert evidence(one)["lost"] is None

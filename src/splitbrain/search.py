@@ -86,8 +86,26 @@ def band(rounds: Sequence[dict]) -> tuple[float | None, float | None]:
     return (min(losing) if losing else None), (max(safe) if safe else None)
 
 
-def _usable(trial) -> bool:
-    return trial.verdict is not None and not trial.error
+def usable(trial) -> bool:
+    """Whether what the trial lost can be counted. A trial that broke has no verdict, and one whose cluster never
+    settled could not be read at the end: its count of lost writes is 0 and means nothing."""
+    return trial.verdict is not None and not trial.error and not trial.verdict.unreadable
+
+
+def evidence(trial) -> dict:
+    """What a search keeps of one fork: enough to tell a property of the system from one of the harness."""
+    done = {event["what"].split()[0]: event["at"] + event["took"] for event in trial.events}
+    partition = round(done["heal"] - done["cut"], 3) if "cut" in done and "heal" in done else None
+    return {
+        "tag": trial.tag,
+        "schedule": trial.schedule,
+        "lost": trial.lost_since_fork if usable(trial) else None,
+        "settled": trial.settled,
+        "error": trial.error,
+        "partition": partition,
+        "events": trial.events,
+        "seconds": trial.seconds,
+    }
 
 
 async def bisect(
@@ -99,7 +117,7 @@ async def bisect(
     while hi - lo > until:
         lengths = probes(lo, hi, n)
         trials = await run([make(d) for d in lengths])
-        lost = {d: t.lost_since_fork for d, t in zip(lengths, trials, strict=True) if _usable(t)}
+        lost = {d: t.lost_since_fork for d, t in zip(lengths, trials, strict=True) if usable(t)}
         rounds.append({"from": lo, "to": hi, "lost": {f"{d:g}": count for d, count in lost.items()}})
         narrowed = narrow(lo, hi, {d: count > 0 for d, count in lost.items()})
         if narrowed == (lo, hi):
@@ -124,7 +142,7 @@ async def profile(
     for start in range(0, len(todo), batch):
         group = todo[start : start + batch]
         for d, trial in zip(group, await run([make(d) for d in group]), strict=True):
-            if _usable(trial):
+            if usable(trial):
                 found[f"{d:g}"].append(trial.lost_since_fork)
     return found
 
@@ -142,7 +160,7 @@ async def shrink(
             group = candidates[start : start + batch]
             trials = await run([parse(line("shrink", candidate, servers), nodes) for candidate in group])
             for candidate, trial in zip(group, trials, strict=True):
-                if _usable(trial) and trial.lost_since_fork > 0:
+                if usable(trial) and trial.lost_since_fork > 0:
                     adopted = candidate
                     steps.append({"schedule": line("shrink", candidate, servers), "lost": trial.lost_since_fork})
                     break

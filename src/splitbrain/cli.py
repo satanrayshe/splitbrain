@@ -25,7 +25,7 @@ from .lab import bake, build
 from .platform import VirtaxPlatform
 from .report import by_schedule, markdown, one_line, summary
 from .schedule import Schedule, parse
-from .search import band, bisect, generate, profile, shrink, span
+from .search import band, bisect, evidence, generate, profile, shrink, span, usable
 from .search import line as schedule_line
 from .suite import default_suite, run_cold, run_forked
 from .targets import TARGETS
@@ -236,7 +236,7 @@ def report(args, run_id, target, stages, out, trials, cold, removed, left, base=
     if left is None or any(left.values()) or removed.get("failed"):
         say(f"LEFT BEHIND: {left if left is not None else 'the cluster did not say'}")
         return 3
-    return 2 if counts["errors"] else 0
+    return 2 if counts["errors"] or counts["unsettled"] else 0
 
 
 async def search(args: argparse.Namespace) -> int:
@@ -248,6 +248,7 @@ async def search(args: argparse.Namespace) -> int:
     primary, *others = target.servers
     result: dict = {"run": run_id, "target": target.name, "variant": target.variant, "host": facts()}
     result |= {"down_after_ms": target.down_after_ms, "thresholds": [], "profile": {}, "seeds": [], "shrunk": []}
+    result |= {"trials": [], "cuts": []}
 
     def make(d: float) -> Schedule:
         text = f"isolate-primary-{d:g}s: 3 cut {primary}|{','.join(others)}; {3 + d:g} heal"
@@ -257,10 +258,24 @@ async def search(args: argparse.Namespace) -> int:
         try:
             golden = await bake(platform, target, run_id)
             base = await build(platform, target, golden, "base", warm=args.warm)
+            try:
+                versions = await platform.sh(base.machines[target.client], target.versions(), timeout=15)
+                result["guest"] = versions.output.strip().splitlines()
+            except Exception:  # noqa: BLE001, S110 - a record, not something the search depends on
+                pass
 
             async def run_batch(schedules):
                 show = lambda t: say(one_line(t))  # noqa: E731
-                return await run_forked(platform, target, base, schedules, parallel=len(schedules), progress=show)
+                notes: dict = {}
+                trials = await run_forked(
+                    platform, target, base, schedules, parallel=len(schedules), progress=show, notes=notes
+                )
+                cut_at = len(result["cuts"])
+                result["cuts"].append(
+                    {key: notes.get(key) for key in ("base_wall_lag", "base_said", "base_tilt_waits")}
+                )
+                result["trials"] += [evidence(trial) | {"cut": cut_at} for trial in trials]
+                return trials
 
             for _ in range(args.times):
                 lo, hi, rounds = await bisect(run_batch, make, args.lo, args.hi, n=args.parallel, until=args.until)
@@ -285,7 +300,7 @@ async def search(args: argparse.Namespace) -> int:
                     parse(schedule_line(f"seed-{seed}", faults, target.servers), target.nodes) for seed, faults in group
                 ]
                 for (seed, faults), trial in zip(group, await run_batch(names), strict=True):
-                    lost = trial.lost_since_fork if trial.verdict is not None and not trial.error else None
+                    lost = trial.lost_since_fork if usable(trial) else None
                     entry = {
                         "seed": seed,
                         "schedule": schedule_line(f"seed-{seed}", faults, target.servers),

@@ -28,7 +28,7 @@ class Clock:
 def lab(
     ops='{"v": 1, "o": "ok", "s": 1.0, "e": 1.1}\n{"v": 2, "o": "ok", "s": 5.0, "e": 5.1}\n',
     members="1\n2\n",
-    sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n",
+    sentinels="10.99.0.1\n10.99.0.1\n10.99.0.1\n",
     info=HEALTHY,
     stalls="",
 ):
@@ -91,12 +91,12 @@ def test_what_the_schedule_leaves_broken_is_mended_before_the_final_read():
 def test_the_verdict_counts_what_was_acknowledged_and_is_gone():
     _, _, result = trial("control:", members="1\n")
     assert result.verdict.lost == (2,) and not result.verdict.passed
-    assert result.primary_after == "r2"
+    assert result.primary_after == "r1"
 
 
 def test_the_final_read_comes_from_the_primary_the_sentinels_agree_on():
     platform, _, _ = trial("control:")
-    assert [s for s in platform.scripts() if "smembers" in s][-1].startswith("redis-cli -h 10.99.0.2 ")
+    assert [s for s in platform.scripts() if "smembers" in s][-1].startswith("redis-cli -h 10.99.0.1 ")
 
 
 def test_the_writers_are_stopped_before_the_final_read():
@@ -107,14 +107,26 @@ def test_the_writers_are_stopped_before_the_final_read():
 
 
 def test_a_cluster_that_never_agrees_on_a_primary_cannot_pass():
-    _, _, result = trial("control:", sentinels="10.99.0.1\n10.99.0.2\n\n")
+    platform, target, cluster, clock = lab()
+    answers = iter(["10.99.0.1\n10.99.0.1\n10.99.0.1\n"] + ["10.99.0.1\n10.99.0.2\n\n"] * 200)
+    real = platform.sh
+
+    async def sh(machine, script, timeout=30.0):
+        if "get-master-addr-by-name" in script:
+            return Ran(code=0, output=next(answers))
+        return await real(machine, script, timeout)
+
+    platform.sh = sh
+    result = asyncio.run(
+        run_trial(platform, cluster, target, parse("control:", target.nodes), now=clock.now, sleep=clock.sleep)
+    )
     assert result.settled is False and result.verdict.unreadable and not result.verdict.passed
 
 
 def test_settle_waits_for_both_replicas_to_be_online():
     platform, target, cluster, clock = lab(info="role:master\nconnected_slaves:1\nslave0:ip=a,state=online\n")
     settled = asyncio.run(settle(platform, cluster, target, timeout=5, now=clock.now, sleep=clock.sleep))
-    assert settled.agreed is False and settled.primary == "10.99.0.2" and clock.t >= 5
+    assert settled.agreed is False and settled.primary == "10.99.0.1" and clock.t >= 5
 
 
 def test_times_in_the_trial_are_told_from_the_fork():
@@ -180,7 +192,7 @@ def test_a_trial_keeps_what_each_sentinel_said_happened():
 def test_the_final_read_is_from_the_primary_named_after_the_writers_stopped():
     # A failover that ends while the writers are being stopped must not leave the read on the old primary.
     platform, target, cluster, clock = lab()
-    answers = iter(["10.99.0.2\n10.99.0.2\n10.99.0.2\n"] + ["10.99.0.3\n10.99.0.3\n10.99.0.3\n"] * 50)
+    answers = iter(["10.99.0.1\n10.99.0.1\n10.99.0.1\n"] * 2 + ["10.99.0.3\n10.99.0.3\n10.99.0.3\n"] * 50)
     real = platform.sh
 
     async def sh(machine, script, timeout=30.0):
@@ -275,3 +287,12 @@ def test_a_sentinel_that_does_not_say_whom_it_hears_is_not_taken_for_one_that_he
     schedule = parse("control:", target.nodes)
     with pytest.raises(RuntimeError, match="10 of 15"):
         asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
+
+
+def test_a_copy_whose_primary_is_not_the_server_the_schedules_name_is_not_given_a_fault():
+    # "isolate the primary" names r1. In a copy of a cluster that has failed over, it would isolate a replica.
+    platform, target, cluster, clock = lab(sentinels="10.99.0.2\n10.99.0.2\n10.99.0.2\n")
+    schedule = parse("isolate: 3 cut r1|r2,r3; 5 heal", target.nodes)
+    with pytest.raises(RuntimeError, match="names 10.99.0.2 as primary, and the schedules mean r1"):
+        asyncio.run(run_trial(platform, cluster, target, schedule, now=clock.now, sleep=clock.sleep))
+    assert not [script for script in platform.scripts() if "bridge fdb" in script]  # no cut was made

@@ -52,16 +52,17 @@ class Trial:
     said: dict[str, list[str]] = field(default_factory=dict)
     """The last things each server's sentinel logged about the primary: the evidence for what the trial found."""
     stalls: dict[str, list[tuple[float, float, float]]] = field(default_factory=dict)
-    """Each time a server saw one of its clocks move more than half a second between two looks 50 ms apart: when
-    (wall clock), how far the wall clock moved, how far the monotonic clock moved. A fork inherits its base's."""
+    """Each time a server's watcher saw its wall clock set (30 ms more or less than the monotonic clock moved) or
+    the machine stand still (a quarter of a second or more) between two looks 50 ms apart: when (wall clock), how
+    far the wall clock moved, how far the monotonic clock moved. A fork inherits its base's."""
     steps: dict[str, float] = field(default_factory=dict)
     """How far the fork stepped each machine's clock, in seconds. Sentinel forgives 2."""
     silence: float | None = None
+    """The longest time since the fork in which no write was acknowledged, in seconds."""
     lost_after_mend: int | None = None
     """Of the writes lost since the fork, those begun after the last fault was mended."""
     lost_by_server: dict[str, int] = field(default_factory=dict)
     """Of the writes lost since the fork, how many each server had acknowledged."""
-    """The longest time since the fork in which no write was acknowledged, in seconds."""
     acknowledged_since_fork: int = 0
     lost_since_fork: int = 0
     """The verdict counts the client's whole history, which the universe inherited; these count its own part."""
@@ -252,6 +253,22 @@ async def listen(
         await sleep(1.0)
 
 
+async def leads(platform: Platform, cluster: Cluster, target: RedisSentinel) -> None:
+    """Refuses a cluster whose primary is not the first server. The schedules name the primary as that server; in
+    a copy of a cluster that has failed over, "isolate the primary" would isolate a replica and say nothing."""
+    first = cluster.overlay.inner(target.servers[0])
+    said = (
+        await platform.sh(cluster.machines[target.client], target.ask_sentinels(cluster.overlay), timeout=15)
+    ).output
+    answers = [answer.strip() for answer in said.split("\n")][: len(target.servers)]
+    if answers != [first] * len(target.servers):
+        named = majority(answers) or "no one server"
+        raise RuntimeError(
+            f"{cluster.tag} names {named} as primary, and the schedules mean {target.servers[0]} ({first}):"
+            " a fault given to it would not be the fault its schedule describes"
+        )
+
+
 async def apply(platform: Platform, cluster: Cluster, target: RedisSentinel, action: Action) -> None:
     """Does one fault to the cluster. Faults of the platform go through virtax; cuts go through the overlay."""
     kind, node = action.kind, action.node
@@ -302,6 +319,7 @@ async def run_trial(
     client = cluster.machines[target.client]
     thawed = await thaw(platform, cluster, target, now=now, sleep=sleep)
     heard = await listen(platform, cluster, target, now=now, sleep=sleep)
+    await leads(platform, cluster, target)
     began = now()
     guest_began = await clock(platform, cluster, target)
     events: list[dict] = []

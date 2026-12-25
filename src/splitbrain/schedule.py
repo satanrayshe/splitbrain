@@ -4,7 +4,8 @@ A schedule is one line:
 
     isolate-primary: 3 cut r1|r2,r3; 18 heal
 
-a name, then actions as `SECONDS KIND [NODE[|PEER,PEER]]`. Seconds count from the moment the universe is forked.
+a name, then actions as `SECONDS KIND [NODE[|PEER,PEER]]`. Seconds count from the start of the
+trial: when the copy has been forked and is fit to be given a fault.
 """
 
 from __future__ import annotations

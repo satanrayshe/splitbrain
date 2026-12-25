@@ -134,3 +134,80 @@ def test_a_clock_of_the_base_that_cannot_be_read_does_not_end_the_suite():
     schedules = [parse("control:", target.nodes)]
     trials = asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
     assert len(trials) == 1 and not trials[0].error
+
+
+def test_a_run_with_a_cluster_that_never_settled_does_not_exit_clean(tmp_path):
+    from types import SimpleNamespace
+
+    from splitbrain import cli
+    from splitbrain.check import check
+    from splitbrain.lab import Trial
+    from splitbrain.targets import RedisSentinel
+
+    unsettled = Trial(
+        schedule="control:", tag="u000", verdict=check([], None), settled=False, primary_after=None, lost_window=None
+    )
+    unsettled.seconds["setup"] = 1.0
+    args = SimpleNamespace(parallel=1, repeats=1)
+    nothing = {"machines": [], "points": [], "disks": [], "networks": []}
+    code = cli.report(args, "r", RedisSentinel(), [], tmp_path, [unsettled], [], {"failed": []}, nothing)
+    assert code == 2
+
+
+def test_a_search_writes_down_every_fork_it_made_and_the_cut_it_came_from(monkeypatch, tmp_path):
+    import asyncio
+    import json
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from splitbrain import cli
+
+    from fakes import FakePlatform
+
+    @asynccontextmanager
+    async def cluster_of(run):
+        platform = FakePlatform()
+        platform.sweep = lambda: nothing()
+        platform.leftovers = lambda: nothing()
+        yield platform
+
+    async def nothing(*a, **kw):
+        return {}
+
+    async def build(platform, target, golden, tag, warm):
+        return type("Base", (), {"machines": dict.fromkeys(target.nodes, "m")})()
+
+    made = []
+
+    async def run_forked(platform, target, base, schedules, progress=None, notes=None, **kw):
+        notes["base_tilt_waits"] = []
+        trials = []
+        for schedule in schedules:
+            length = schedule.actions[-1].at - 3 if schedule.actions else 0
+            made.append(length)
+            trials.append(
+                SimpleNamespace(
+                    verdict=SimpleNamespace(unreadable=False),
+                    error=None,
+                    lost_since_fork=9 if length > 3.3 else 0,
+                    tag=f"u{len(made):03d}",
+                    settled=True,
+                    schedule=schedule.line(),
+                    events=[],
+                    seconds={},
+                    lost_by_server={},
+                )  # fmt: skip
+            )
+        return trials
+
+    for name, fake in (("cluster_of", cluster_of), ("bake", nothing), ("build", build), ("run_forked", run_forked)):
+        monkeypatch.setattr(cli, name, fake)
+    monkeypatch.setattr(cli, "one_line", lambda trial: trial.tag)
+    monkeypatch.setenv("VIRTAX_API", "x")
+    monkeypatch.setenv("VIRTAX_API_KEY", "x")
+    words = ["search", "--out", str(tmp_path), "--times", "1", "--profile", "0", "--seeds", "0", "--shrink", "0"]
+    asyncio.run(cli.search(cli.arguments().parse_args(words)))
+    kept = json.loads((tmp_path / "search.json").read_text())
+    assert len(kept["trials"]) == len(made) > 0
+    assert {t["cut"] for t in kept["trials"]} == set(range(len(kept["cuts"])))
+    assert kept["thresholds"][0]["safe"] < 3.3 < kept["thresholds"][0]["loses"]
