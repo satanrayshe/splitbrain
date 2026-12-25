@@ -25,7 +25,7 @@ from .lab import bake, build
 from .platform import VirtaxPlatform
 from .report import by_schedule, markdown, one_line, summary
 from .schedule import Schedule, parse
-from .search import bisect, generate, shrink
+from .search import band, bisect, generate, shrink
 from .search import line as schedule_line
 from .suite import default_suite, run_cold, run_forked
 from .targets import TARGETS
@@ -252,7 +252,9 @@ async def search(args: argparse.Namespace) -> int:
 
             for _ in range(args.times):
                 lo, hi, rounds = await bisect(run_batch, make, args.lo, args.hi, n=args.parallel, until=args.until)
-                result["thresholds"].append({"safe": lo, "loses": hi, "rounds": rounds})
+                first, last = band(rounds)
+                found = {"safe": lo, "loses": hi, "shortest_that_lost": first, "longest_that_did_not": last}
+                result["thresholds"].append(found | {"rounds": rounds})
                 say(f"loss begins between {lo:g} s and {hi:g} s of partition ({len(rounds)} rounds)\n")
                 write(out, "search.json", json.dumps(result, indent=1) + "\n")
             made = [(seed, generate(seed, target.servers)) for seed in range(args.seed, args.seed + args.seeds)]
@@ -284,11 +286,21 @@ async def search(args: argparse.Namespace) -> int:
             removed, left = await clean_up(platform)
     result |= {"removed": removed, "left_behind": left}
     write(out, "search.json", json.dumps(result, indent=1) + "\n")
-    rows = ["## Where loss begins", "", "| run | no loss at | loss at | rounds |", "|---|---:|---:|---:|"]
-    rows += [
-        f"| {i + 1} | {t['safe']:g} s | {t['loses']:g} s | {len(t['rounds'])} |"
-        for i, t in enumerate(result["thresholds"])
-    ]
+    rows = ["## Where loss begins", ""]
+    rows += ["Each run narrows an interval with forks of one cut. A failover is a race, so near the threshold a longer"]
+    rows += ["partition can lose nothing where a shorter one lost writes: the last two columns are over every length"]
+    rows += ["the run tried.", ""]
+    rows += ["| run | narrowed to | rounds | forks | shortest that lost writes | longest that lost none |"]
+    rows += ["|---|---|---:|---:|---:|---:|"]
+
+    def length(value: float | None) -> str:
+        return "none" if value is None else f"{value:g} s"
+
+    for index, found in enumerate(result["thresholds"]):
+        forks = sum(len(one["lost"]) for one in found["rounds"])
+        narrowed = f"{found['safe']:g} to {found['loses']:g} s"
+        ends = f"{length(found['shortest_that_lost'])} | {length(found['longest_that_did_not'])}"
+        rows.append(f"| {index + 1} | {narrowed} | {len(found['rounds'])} | {forks} | {ends} |")
 
     def cell(text: str) -> str:
         return text.split(": ", 1)[1].replace("|", chr(92) + "|")

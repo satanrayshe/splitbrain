@@ -79,3 +79,15 @@ def test_shrinking_keeps_the_smallest_schedule_that_still_loses_writes():
     kept, steps = asyncio.run(shrink(run, start, SERVERS, NODES))
     assert kept == [Fault("cut", "r1", 3, 3)]
     assert steps and all(step["lost"] > 0 for step in steps)
+
+
+def test_the_band_is_where_the_same_length_can_go_either_way():
+    # A failover is a race, so near the threshold a longer partition can lose nothing where a shorter one lost writes.
+    from splitbrain.search import band
+
+    rounds = [
+        {"from": 1.0, "to": 5.0, "lost": {"1.8": 0, "2.6": 0, "3.4": 0, "4.2": 9}},
+        {"from": 3.4, "to": 4.2, "lost": {"3.56": 7, "3.72": 0, "3.88": 8, "4.04": 9}},
+    ]
+    assert band(rounds) == (3.56, 3.72)  # the shortest that lost writes, the longest that lost none
+    assert band([{"from": 1.0, "to": 5.0, "lost": {"1.8": 0, "4.2": 0}}]) == (None, 4.2)

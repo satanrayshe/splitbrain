@@ -77,6 +77,15 @@ def narrow(lo: float, hi: float, lost: dict[float, bool]) -> tuple[float, float]
     return max([lo, *safe]), hi
 
 
+def band(rounds: Sequence[dict]) -> tuple[float | None, float | None]:
+    """Over every length tried: the shortest that lost writes and the longest that lost none. A failover is a race,
+    so the second can be above the first; between them the same partition goes either way."""
+    tried = [(float(d), count) for one in rounds for d, count in one["lost"].items()]
+    losing = [d for d, count in tried if count > 0]
+    safe = [d for d, count in tried if count == 0]
+    return (min(losing) if losing else None), (max(safe) if safe else None)
+
+
 def _usable(trial) -> bool:
     return trial.verdict is not None and not trial.error
 
