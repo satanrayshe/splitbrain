@@ -292,3 +292,27 @@ def test_the_run_keeps_what_the_sentinels_of_the_base_said_about_tilt():
     schedules = [parse("control:", target.nodes)]
     asyncio.run(run_forked(platform, target, base, schedules, notes=notes, now=clock.now, sleep=clock.sleep))
     assert notes["base_said"]["r1"] == ["1:X 25 Dec 2026 16:55:40.645 # +tilt #tilt mode entered"]
+
+
+def test_a_universe_that_ran_unstitched_too_long_is_thrown_away_and_forked_once_more():
+    from splitbrain import suite
+
+    platform, target, base, clock = setup()
+    real, made = suite.fork, []
+
+    async def fork(platform, taken, tag):
+        cluster = await real(platform, taken, tag)
+        made.append(cluster)
+        cluster.unstitched = 3.5 if len(made) == 1 else 0.4
+        return cluster
+
+    suite.fork = fork
+    try:
+        trials = asyncio.run(
+            run_forked(platform, target, base, [parse("control:", target.nodes)], now=clock.now, sleep=clock.sleep)
+        )
+    finally:
+        suite.fork = real
+    assert len(made) == 2 and not trials[0].error
+    assert trials[0].seconds["reforked"] == 1 and trials[0].seconds["unstitched"] == 0.4
+    assert set(made[0].machines.values()).isdisjoint(platform.machines)  # the first universe was removed

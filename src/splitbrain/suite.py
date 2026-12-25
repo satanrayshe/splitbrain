@@ -117,14 +117,19 @@ async def run_forked(
 
     async def one(schedule: Schedule, tag: str, taken: Cut, lived: dict[str, float]) -> Trial:
         began = now()
+        patience = target.down_after_ms / 1000
+        reforked = 0
         try:
             universe = await fork(platform, taken, tag)
+            if universe.unstitched >= patience:  # its sentinels may already have acted: it is made once more
+                await destroy(platform, universe)
+                reforked = 1
+                universe = await fork(platform, taken, f"{tag}b")
         except Exception as error:  # noqa: BLE001 - one universe that cannot be made must not end the suite
             trial = _broken(schedule, tag, error, now() - began)
         else:
             setup = now() - began
             try:
-                patience = target.down_after_ms / 1000
                 if universe.unstitched >= patience:
                     raise RuntimeError(
                         f"its machines ran unstitched for {universe.unstitched:g} s, and the sentinels call a peer"
@@ -136,6 +141,7 @@ async def run_forked(
                 trial = await run_trial(platform, universe, target, schedule, forked_at=forked_at, now=now, sleep=sleep)
                 trial.seconds["setup"] = round(setup, 3)
                 trial.seconds["unstitched"] = universe.unstitched
+                trial.seconds["reforked"] = reforked
                 trial.steps = steps
                 trial.seconds["step"] = max(steps.values())
             except Exception as error:  # noqa: BLE001

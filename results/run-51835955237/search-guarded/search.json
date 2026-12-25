@@ -1,0 +1,371 @@
+{
+ "run": "s1225-192509",
+ "target": "redis-sentinel",
+ "variant": "guarded",
+ "host": {
+  "splitbrain": "0.1.0",
+  "kernel": "7.0.0-1020-azure",
+  "machine": "x86_64",
+  "processors": 4,
+  "virtax_sdk": "0.1.21",
+  "memory_gib": 15.6,
+  "cpu": "AMD EPYC 9V74 80-Core Processor"
+ },
+ "down_after_ms": 3000,
+ "thresholds": [
+  {
+   "safe": 3.304,
+   "loses": 3.336,
+   "shortest_that_lost": 3.336,
+   "longest_that_did_not": 3.368,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 0,
+      "3.4": 659,
+      "4.2": 512
+     }
+    },
+    {
+     "from": 2.6,
+     "to": 3.4,
+     "lost": {
+      "2.76": 0,
+      "2.92": 0,
+      "3.08": 0,
+      "3.24": 0
+     }
+    },
+    {
+     "from": 3.24,
+     "to": 3.4,
+     "lost": {
+      "3.272": 0,
+      "3.304": 0,
+      "3.336": 595,
+      "3.368": 0
+     }
+    }
+   ]
+  },
+  {
+   "safe": 3.528,
+   "loses": 3.592,
+   "shortest_that_lost": 3.592,
+   "longest_that_did_not": 3.528,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 0,
+      "3.4": 0,
+      "4.2": 445
+     }
+    },
+    {
+     "from": 3.4,
+     "to": 4.2,
+     "lost": {
+      "3.72": 317,
+      "3.88": 526,
+      "4.04": 540
+     }
+    },
+    {
+     "from": 3.4,
+     "to": 3.72,
+     "lost": {
+      "3.464": 0,
+      "3.528": 0,
+      "3.592": 772,
+      "3.656": 412
+     }
+    }
+   ]
+  },
+  {
+   "safe": 2.568,
+   "loses": 2.6,
+   "shortest_that_lost": 2.6,
+   "longest_that_did_not": 3.4,
+   "rounds": [
+    {
+     "from": 1.0,
+     "to": 5.0,
+     "lost": {
+      "1.8": 0,
+      "2.6": 176,
+      "3.4": 0,
+      "4.2": 509
+     }
+    },
+    {
+     "from": 1.8,
+     "to": 2.6,
+     "lost": {
+      "1.96": 0,
+      "2.12": 0,
+      "2.28": 0,
+      "2.44": 0
+     }
+    },
+    {
+     "from": 2.44,
+     "to": 2.6,
+     "lost": {
+      "2.472": 0,
+      "2.504": 0,
+      "2.536": 0,
+      "2.568": 0
+     }
+    }
+   ]
+  }
+ ],
+ "profile": {
+  "lengths": [
+   2.3,
+   2.555,
+   2.809,
+   3.064,
+   3.319,
+   3.573,
+   3.828
+  ],
+  "lost": {
+   "2.3": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2.555": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "2.809": [
+    0,
+    0,
+    0,
+    2,
+    0,
+    152,
+    0,
+    0
+   ],
+   "3.064": [
+    0,
+    0,
+    0,
+    0,
+    85,
+    96,
+    0,
+    0
+   ],
+   "3.319": [
+    0,
+    520,
+    0,
+    565,
+    458,
+    20,
+    149,
+    795
+   ],
+   "3.573": [
+    500,
+    510,
+    0,
+    682,
+    462,
+    170,
+    324,
+    464
+   ],
+   "3.828": [
+    336,
+    475,
+    612,
+    522,
+    460,
+    0,
+    605,
+    530
+   ]
+  }
+ },
+ "seeds": [
+  {
+   "seed": 1,
+   "schedule": "seed-1: 4 cut r3|r1,r2; 5 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 2,
+   "schedule": "seed-2: 4 cut r1|r2,r3; 6 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 3,
+   "schedule": "seed-3: 3 crash r3; 7 restart r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 4,
+   "schedule": "seed-4: 7 cut r2|r1,r3; 15 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 5,
+   "schedule": "seed-5: 3 cut r3|r1,r2; 4 heal; 5 unplug r1; 7 plug r1; 8 unplug r2; 10 plug r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 6,
+   "schedule": "seed-6: 2 cut r1|r2,r3; 4 heal; 8 crash r2; 8 unplug r3; 9 plug r3; 12 restart r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 7,
+   "schedule": "seed-7: 2 cut r1|r2,r3; 4 pause r2; 14 heal; 16 resume r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 8,
+   "schedule": "seed-8: 3 unplug r2; 5 plug r2",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 9,
+   "schedule": "seed-9: 3 hibernate r3; 4 cut r2|r1,r3; 5 wake r3; 16 heal",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 10,
+   "schedule": "seed-10: 2 crash r1; 4 restart r1; 7 hibernate r3; 8 unplug r2; 9 wake r3; 16 plug r2",
+   "lost": 402,
+   "error": null,
+   "by": {
+    "r1": 402
+   }
+  },
+  {
+   "seed": 11,
+   "schedule": "seed-11: 3 pause r2; 6 unplug r3; 15 resume r2; 18 plug r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 12,
+   "schedule": "seed-12: 5 pause r2; 5 hibernate r3; 6 resume r2; 9 wake r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 13,
+   "schedule": "seed-13: 7 pause r2; 7 pause r1; 9 resume r2; 9 resume r1",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 14,
+   "schedule": "seed-14: 3 crash r3; 7 restart r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  },
+  {
+   "seed": 15,
+   "schedule": "seed-15: 7 crash r1; 8 restart r1",
+   "lost": 1368,
+   "error": null,
+   "by": {
+    "r1": 1368
+   }
+  },
+  {
+   "seed": 16,
+   "schedule": "seed-16: 2 unplug r3; 5 hibernate r2; 7 wake r2; 10 plug r3",
+   "lost": 0,
+   "error": null,
+   "by": {}
+  }
+ ],
+ "shrunk": [
+  {
+   "seed": 10,
+   "from": "seed-10: 2 crash r1; 4 restart r1; 7 hibernate r3; 8 unplug r2; 9 wake r3; 16 plug r2",
+   "lost": 402,
+   "to": "seed-10-shrunk: 2 crash r1; 3 restart r1",
+   "steps": [
+    {
+     "schedule": "shrink: 2 crash r1; 4 restart r1; 7 hibernate r3; 9 wake r3",
+     "lost": 395
+    },
+    {
+     "schedule": "shrink: 2 crash r1; 4 restart r1",
+     "lost": 419
+    },
+    {
+     "schedule": "shrink: 2 crash r1; 3 restart r1",
+     "lost": 132
+    }
+   ]
+  },
+  {
+   "seed": 15,
+   "from": "seed-15: 7 crash r1; 8 restart r1",
+   "lost": 1368,
+   "to": "seed-15-shrunk: 7 crash r1; 8 restart r1",
+   "steps": []
+  }
+ ],
+ "removed": {
+  "machines": 4,
+  "points": 0,
+  "disks": 1,
+  "networks": 1,
+  "failed": []
+ },
+ "left_behind": {
+  "machines": [],
+  "points": [],
+  "disks": [],
+  "networks": []
+ }
+}
